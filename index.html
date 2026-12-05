@@ -8,6 +8,7 @@
   <title>Pipe-Web — Live Global Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css?v=flow-ribbons-1">
+  <link rel="stylesheet" href="compute-flow.css">
 </head>
 <body>
 <div id="earthBackdrop" aria-hidden="true"></div>
@@ -33,6 +34,7 @@
     <a href="#/bottlenecks">Bottlenecks</a>
     <a href="#/sankey">Flow explorer</a>
     <a href="#/statistics">Statistics</a>
+    <a href="#compute-flow">Compute & resources</a>
   </nav>
   <section id="landingSettings" class="landing-settings glass" hidden>
     <strong>Settings</strong>
@@ -213,6 +215,16 @@
       <div id="resultCount" class="result-count">AWAITING OPTIMIZATION</div>
     </section>
 
+    <section class="compute-section" id="compute-flow">
+      <div class="compute-head"><div><span class="live-kicker">PIPE-WEB / RESOURCE INTELLIGENCE</span><h2>Compute. Allocated.</h2><p>Trace resource supply, capacity collectors and downstream demand. Discover who participates at small and hyperscale — then rank actual recipients when verified allocation data becomes available.</p></div></div>
+      <div id="computeFlow">
+        <div class="compute-controls"><label>RESOURCE CLASS<select id="computeResource"></select></label><div class="compute-tier-filters" id="computeTier"><button class="active" data-tier="all" type="button">ALL COLLECTORS</button><button data-tier="low" type="button">LOW / SPECIALIST</button><button data-tier="high" type="button">HIGH / LARGE-SCALE</button></div></div>
+        <p class="compute-flow-note" id="computeDescription">Loading resource classification…</p>
+        <div class="compute-summary"><div class="compute-stat"><span>OBSERVED RESOURCE VOLUME</span><strong id="computeMetric">NOT MEASURED</strong><small id="computeMetricNote">No verified provider telemetry connected</small></div><div class="compute-stat"><span>TOP RESOURCE RECIPIENT</span><strong id="computeWinner">Awaiting comparable capacity data</strong><small id="computeWinnerNote">Company lists are a discovery index, not a consumption ranking.</small></div><div class="compute-stat"><span>COLLECTORS IN VIEW</span><strong id="computeCount">—</strong><small>Candidate organizations by business role and operating scale</small></div></div>
+        <div class="compute-company-list"><div class="compute-list-head"><span>RESOURCE COLLECTORS / PROVIDER INDEX</span><span>DISCOVERY · NOT MARKET SHARE</span></div><div id="computeCompanies"><p class="compute-empty">Loading organizations…</p></div></div>
+      </div>
+    </section>
+
     <footer class="site-footer"><a class="footer-brand" href="#">PIPE<span>WEB</span></a><span>THE WORLD IS CONNECTED. FIND THE WAY THROUGH.</span><span>© 2026 PIPE-WEB</span></footer>
   </main>
 </div>
@@ -226,6 +238,7 @@
   <script src="src/osm/cache.js"></script>
   <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script>
 <script src="flow-explorer.js"></script>
+<script src="compute-flow.js"></script>
 <script src="src/ui/landing.js?v=live-osm-3"></script>
 </body>
 </html>
