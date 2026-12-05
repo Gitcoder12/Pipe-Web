@@ -1,10 +1,10 @@
-# Pipe-Web
+# PipeWeb Gamma
 
 **Global path and movement intelligence.** Explore connected networks, inspect geographic data, and compare candidate paths by time, distance, cost, or energy.
 
 ## 2D map and online geographic data
 
-Pipe-Web uses Leaflet as its map engine. The map-first landing page opens directly into a 2D world map using OpenStreetMap tiles. External datasets load at runtime; availability depends on the network, provider uptime, CORS policy, and usage limits.
+PipeWeb Gamma uses Leaflet as its map engine. The map-first landing page opens directly into a 2D world map using OpenStreetMap tiles. External datasets load at runtime; availability depends on the network, provider uptime, CORS policy, and usage limits.
 
 | Dataset | Source | Current use |
 |---|---|---|
@@ -12,7 +12,7 @@ Pipe-Web uses Leaflet as its map engine. The map-first landing page opens direct
 | Road geometry | [OpenStreetMap via Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) | Fetch a bounded area, build a routable road graph, cache locally |
 | Vessel positions | [OpenSeaFeed AIS stream](https://openseafeed.com/) | Live ship position observations in the flow explorer when the stream is reachable |
 
-The schematic network view remains available alongside the Leaflet 2D Map and World flows views. Pipe-Web no longer initializes a 3D globe renderer.
+The schematic network view remains available alongside the Leaflet 2D Map and World flows views. PipeWeb Gamma no longer initializes a 3D globe renderer.
 
 ## Current landing map data integration
 
@@ -46,7 +46,7 @@ Global hub-to-hub examples are rendered as animated Bézier ribbons using [Leafl
 - **Terrain, satellite imagery, global freight volumes, and corridor speeds:** not yet integrated as live analysis datasets.
 - **Schematic networks:** illustrative only. Their weights are not real-world measurements.
 
-A public dataset is not automatically live telemetry. Pipe-Web labels source, coverage, date, and limitations rather than presenting estimates or schematic connections as observed movement.
+A public dataset is not automatically live telemetry. PipeWeb Gamma labels source, coverage, date, and limitations rather than presenting estimates or schematic connections as observed movement.
 
 ## Route optimization
 
