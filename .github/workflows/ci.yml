@@ -21,6 +21,7 @@ jobs:
           node-version: 22
       - name: Validate JavaScript syntax
         run: |
+          node --check coverage-gaps.js
           node --check military-data.js
           node --check compute-flow.js
           node --check app.js
@@ -41,6 +42,8 @@ jobs:
           node tests/path-worker.test.cjs
       - name: Verify application entry points
         run: |
+          test -s coverage-gaps.js
+          test -s coverage-gaps.css
           test -s military-data.js
           test -s military-data.css
           test -s compute-flow.js
@@ -58,6 +61,8 @@ jobs:
           test -s src/ui/landing.js
           test -s workers/live-api.js
           test -s tests/platform-integrity.test.cjs
+          grep -q 'href="coverage-gaps.css' index.html
+          grep -q 'src="coverage-gaps.js"' index.html
           grep -q 'href="military-data.css' index.html
           grep -q 'src="military-data.js"' index.html
           grep -q 'href="compute-flow.css' index.html
