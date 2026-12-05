@@ -23,7 +23,7 @@ const edges=[
 {a:"west",b:"east",type:"transport",label:"Regional route",capacity:"Unknown",util:null,status:"unknown"}
 ];
 let active="all",selected="central",paused=false;
-const svg=el("svg",{viewBox:"0 0 900 520",role:"img","aria-label":"Schematic resource network map with production, transport, storage and demand nodes"});
+const svg=el("svg",{viewBox:"0 0 900 520",role:"img","aria-label":"Schematic resource network map with production, transport, storage and demand nodes"});\n$("worldMap").appendChild(svg);
 function el(tag,attrs={},parent){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(parent)parent.appendChild(n);return n;}
 function html(tag,attrs={},parent){const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>{if(k==="className")n.className=v;else if(k==="text")n.textContent=v;else n.setAttribute(k,v);});if(parent)parent.appendChild(n);return n;}
 function visible(item){return active==="all"||item.type===active;}
