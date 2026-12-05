@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css?v=flow-ribbons-1">
   <link rel="stylesheet" href="compute-flow.css">
+  <link rel="stylesheet" href="military-data.css">
 </head>
 <body>
 <div id="earthBackdrop" aria-hidden="true"></div>
@@ -35,6 +36,7 @@
     <a href="#/sankey">Flow explorer</a>
     <a href="#/statistics">Statistics</a>
     <a href="#compute-flow">Compute & resources</a>
+    <a href="#military-data">Military data</a>
   </nav>
   <section id="landingSettings" class="landing-settings glass" hidden>
     <strong>Settings</strong>
@@ -225,6 +227,8 @@
       </div>
     </section>
 
+
+    <section class="military-section" id="military-data"><div class="military-intro"><div><span class="live-kicker">PIPE-WEB / DEFENCE ECONOMY INTELLIGENCE</span><h2>Military. At scale.</h2></div><p>Explore public, country-level defence spending, international arms-transfer statistics and the defence industrial base.</p></div><div class="military-notice">Strategic and historical public data only. This module does not track live military units, deployments, movements, base-level vulnerabilities or operational activity. Company scale labels are directory classifications, not rankings.</div><div id="militaryData"><div class="military-controls"><label>INDUSTRY SECTOR<select id="militarySector"></select></label><div class="military-scale" id="militaryScale"><button class="active" data-scale="all" type="button">ALL</button><button data-scale="Specialist / regional" type="button">SPECIALIST / REGIONAL</button><button data-scale="Large-scale" type="button">LARGE-SCALE</button></div></div><div class="military-grid"><div class="military-panel"><div class="military-panel-head"><span>DEFENCE INDUSTRY DIRECTORY</span><span id="militaryCount">—</span></div><div id="militaryFirms"></div></div><div class="military-panel"><div class="military-panel-head"><span>PUBLIC DATA SOURCES</span><span>PRIMARY</span></div><div class="military-source-list" id="militarySources"></div></div></div></div></section>
     <footer class="site-footer"><a class="footer-brand" href="#">PIPE<span>WEB</span></a><span>THE WORLD IS CONNECTED. FIND THE WAY THROUGH.</span><span>© 2026 PIPE-WEB</span></footer>
   </main>
 </div>
@@ -239,6 +243,7 @@
   <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script>
 <script src="flow-explorer.js"></script>
 <script src="compute-flow.js"></script>
+<script src="military-data.js"></script>
 <script src="src/ui/landing.js?v=live-osm-3"></script>
 </body>
 </html>
