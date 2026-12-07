@@ -2,19 +2,27 @@
 
 > Generated from the `main` branch. Paths are listed alphabetically; this index does not imply that source modules should be renamed.
 
-**Tracked files:** 28
+**Tracked files:** 38
 
 - [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
 - [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)
 - [`.gitignore`](./.gitignore)
 - [`.nojekyll`](./.nojekyll)
 - [`app.js`](./app.js)
+- [`compute-flow.css`](./compute-flow.css)
+- [`compute-flow.js`](./compute-flow.js)
 - [`config.js`](./config.js)
+- [`coverage-gaps.css`](./coverage-gaps.css)
+- [`coverage-gaps.js`](./coverage-gaps.js)
+- [`docs/INTERVIEW_DEMO.md`](./docs/INTERVIEW_DEMO.md)
+- [`FILE_INDEX.md`](./FILE_INDEX.md)
 - [`flow-explorer.js`](./flow-explorer.js)
 - [`geo-view.js`](./geo-view.js)
 - [`index.html`](./index.html)
 - [`LICENSE`](./LICENSE)
 - [`LIVE-DATA.md`](./LIVE-DATA.md)
+- [`military-data.css`](./military-data.css)
+- [`military-data.js`](./military-data.js)
 - [`README.md`](./README.md)
 - [`src/feeds/maritime.js`](./src/feeds/maritime.js)
 - [`src/feeds/recorder.js`](./src/feeds/recorder.js)
@@ -32,3 +40,5 @@
 - [`workers/live-api.js`](./workers/live-api.js)
 - [`workers/path-worker.js`](./workers/path-worker.js)
 - [`workers/wrangler.toml`](./workers/wrangler.toml)
+- [`world-engine.css`](./world-engine.css)
+- [`world-engine.js`](./world-engine.js)
