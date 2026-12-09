@@ -33,11 +33,14 @@ jobs:
           node --check src/feeds/maritime.js
           node --check src/feeds/recorder.js
           node --check src/ui/landing.js
+          node --check src/project-recall.mjs
+          node --check src/project-recall-page.mjs
           node --check workers/live-api.js
           node tests/overpass.test.cjs
           node tests/maritime.test.cjs
           node tests/recorder.test.cjs
           node tests/landing.test.cjs
+          node tests/project-recall.test.cjs
           node tests/platform-integrity.test.cjs
           node tests/path-worker.test.cjs
       - name: Verify application entry points
@@ -49,6 +52,10 @@ jobs:
           test -s compute-flow.js
           test -s compute-flow.css
           test -s index.html
+          test -s projects.html
+          test -s project-recall.css
+          test -s src/project-recall.mjs
+          test -s src/project-recall-page.mjs
           test -s styles.css
           test -s app.js
           test -s geo-view.js
@@ -71,3 +78,4 @@ jobs:
           grep -q 'src="app.js"' index.html
           grep -q 'src="geo-view.js"' index.html
           grep -q 'src="config.js"' index.html
+          grep -q 'href="projects.html"' index.html

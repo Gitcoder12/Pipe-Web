@@ -2,6 +2,8 @@
 
 **Global path and movement intelligence.** Explore connected networks, inspect geographic data, and compare candidate paths by time, distance, cost, or energy.
 
+Forgot the exact name of one of the project repositories? Open the [Project Recall directory](projects.html) and search by an alternate name or remembered purpose. It indexes ARK Alpha, RepoForge Omega and PipeWeb Gamma without calling an external AI service.
+
 ## 2D map and online geographic data
 
 PipeWeb Gamma uses Leaflet as its map engine. The map-first landing page opens directly into a 2D world map using OpenStreetMap tiles. External datasets load at runtime; availability depends on the network, provider uptime, CORS policy, and usage limits.
