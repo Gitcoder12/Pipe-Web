@@ -21,11 +21,9 @@ jobs:
           node-version: 22
       - name: Validate all JavaScript syntax
         run: |
-          find . -type f \\( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' \\
-            -not -path './.git/*' \\
-            -not -path './node_modules/*' \\
-            -not -path './vendor/*' \\
-            -print0 | xargs -0 -r -n1 node --check
+          find . -type f -name '*.js' -not -path './.git/*' -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          find . -type f -name '*.cjs' -not -path './.git/*' -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          find . -type f -name '*.mjs' -not -path './.git/*' -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
           node tests/overpass.test.cjs
           node tests/maritime.test.cjs
           node tests/recorder.test.cjs
