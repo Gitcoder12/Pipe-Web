@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const DEFAULT_CENTER = [17.4948, 78.3996]; // Approximate Kukatpally area; browser geolocation is user-initiated.
+  const DEFAULT_CENTER = [51.5074, -0.1278]; // Neutral London demo area; precise location is opt-in.
   const RADIUS_METERS = 4000;
   const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   const COLORS = { energy: "#d69b42", water: "#4b9cc8", transport: "#7b91a6", industry: "#8c9b73", digital: "#9b83bd", forestry: "#64845b", minerals: "#9b8b78", agriculture: "#a4a05e", other: "#8b969b" };
@@ -277,7 +277,7 @@ out center tags 200;`;
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
-  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats, coverageSummary };
+  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats, coverageSummary, defaultCenter: DEFAULT_CENTER.slice() };
 
   function render() {
     ensureMap();
