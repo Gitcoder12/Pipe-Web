@@ -20,7 +20,7 @@ test("SVG arrow is directional, visible and escapes untrusted colors",()=>{
  const svg=arrowSvg("url(javascript:alert(1))",90);
  assert.match(svg,/rotate\(90 12 12\)/);
  assert.match(svg,/fill="#d7a77b"/);
- assert.match(svg,/M3 12 21 4 16 12 21 20/);
+ assert.match(svg,/M3 4 21 12 3 20 7 12/);
 });
 test("fallback Leaflet renderer places an arrow marker at the calculated midpoint",()=>{
  let markerArgs;
