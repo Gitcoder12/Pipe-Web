@@ -60,6 +60,7 @@
         const a=nodes[e[0]],b=nodes[e[1]];if(!a||!b)return;
         const line=L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color,weight:selected?6:3.5,opacity:selected?.98:.72,lineCap:"round",lineJoin:"round",className:"pipeweb-route-flow"}).addTo(map);
         line.bindTooltip((index===0?"FASTEST":index===1?"ALTERNATIVE":"OTHER ROUTE")+" · "+e[0]+" → "+e[1]);mapLayers.push(line);
+        if(selected)addDirectionalArrow(a,b,color);
       });
     });
     s.network.nodes.forEach(n=>{
@@ -71,6 +72,13 @@
     if(mapLayers.length){const bounds=L.featureGroup(mapLayers).getBounds();if(bounds.isValid())map.fitBounds(bounds.pad(.12),{maxZoom:16});}
   }
   function flowIconSvg(color){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.1" fill="#fff" stroke="'+color+'" stroke-width="2.4"/><path d="M12 4.3 16.2 13l-4.2-2-4.2 2z" fill="'+color+'"/></svg>';}
+  function addDirectionalArrow(from,to,color){
+    const helper=window.PipeWebFlowArrows;
+    if(!helper||typeof helper.addFallbackArrow!=="function")return null;
+    const marker=helper.addFallbackArrow(map,L,[from.lat,from.lng],[to.lat,to.lng],color);
+    if(marker)mapLayers.push(marker);
+    return marker;
+  }
   function drawFlowPath(from,to,options){
     const color=options.color,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const css="pipeweb-flow-ribbon pipeweb-flow-ribbon--"+options.mode;let layer;
@@ -83,6 +91,7 @@
       layer=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color,weight:2.8,opacity:.9,dashArray:"10 6",className:css}).addTo(map);
       layer.bindTooltip(options.label,{sticky:true});
     }
+    if(!(typeof L.bezier==="function"&&ribbonRenderer&&!reduce))addDirectionalArrow(from,to,color);
     mapLayers.push(layer);return layer;
   }
   function drawWorld(){
