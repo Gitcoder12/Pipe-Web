@@ -110,10 +110,53 @@ out center tags 200;`;
     }));
   }
 
+  function distanceKm(a, b) {
+    const radians = value => value * Math.PI / 180;
+    const dLat = radians(b.lat - a.lat), dLon = radians(b.lon - a.lon);
+    const lat1 = radians(a.lat), lat2 = radians(b.lat);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  function categoryStats(records, center) {
+    const categories = ["energy", "water", "transport", "industry", "digital"];
+    return categories.map(category => {
+      const matches = records.filter(point => point.category === category);
+      const nearest = matches.length && center
+        ? Math.min(...matches.map(point => distanceKm(center, point)))
+        : null;
+      return { category, count: matches.length, nearestKm: nearest };
+    });
+  }
+
+  function renderHud(records) {
+    const center = map ? map.getCenter() : null;
+    const stats = categoryStats(records, center);
+    stats.forEach(stat => {
+      const card = document.querySelector('[data-hud-category="' + stat.category + '"]');
+      if (!card) return;
+      card.classList.toggle("is-unmapped", stat.count === 0);
+      card.querySelector("strong").textContent = String(stat.count);
+      card.querySelector("small").textContent = stat.count
+        ? "mapped · nearest " + stat.nearestKm.toFixed(1) + " km"
+        : "no mapped sites in scan";
+    });
+    const clusters = densityCells(records).length;
+    const represented = stats.filter(stat => stat.count > 0).length;
+    const transportCount = stats.find(stat => stat.category === "transport").count;
+    const missing = stats.filter(stat => stat.count === 0).map(stat => stat.category);
+    const report = records.length + " mapped sites · " + clusters + " resource clusters · " +
+      represented + "/5 categories represented · " + transportCount + " mapped transport nodes.";
+    $("strategyReport").textContent = report + (missing.length
+      ? " Unmapped in this scan: " + missing.join(", ") + ". This is a data-coverage gap, not proof that the resource is absent."
+      : " All five categories have mapped records; this does not measure capacity or availability.");
+  }
+
   function renderPoints() {
     if (!map) return;
     clearLayers();
     const visible = points.filter(point => selected === "all" || point.category === selected);
+    renderHud(points);
     densityCells(visible).forEach(cell => {
       const circle = L.circle([cell.lat, cell.lon], {
         radius: Math.min(650, 170 + cell.count * 65),
@@ -205,7 +248,7 @@ out center tags 200;`;
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
-  window.PipeWebStrategyMapData = { classify, normalize, densityCells };
+  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats };
 
   function render() {
     ensureMap();
