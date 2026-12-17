@@ -8,6 +8,7 @@
   <title>Pipe-Web — Live Global Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css?v=flow-ribbons-1">
+  <link rel="stylesheet" href="resource-map.css">
   <link rel="stylesheet" href="compute-flow.css">
   <link rel="stylesheet" href="military-data.css">
   <link rel="stylesheet" href="coverage-gaps.css">
@@ -19,6 +20,7 @@
 
 <div id="landingRoot" class="landing-root">
   <div id="liveMap" class="live-map" aria-label="Global flow paths map" hidden></div>
+  <aside id="resourceMapPanel" aria-label="Resource map categories"><strong>Resource points</strong><div class="resource-categories"><button type="button" data-resource-category="energy" aria-pressed="true">Energy</button><button type="button" data-resource-category="water" aria-pressed="false">Water</button><button type="button" data-resource-category="transport" aria-pressed="false">Transport</button><button type="button" data-resource-category="agriculture" aria-pressed="false">Agriculture</button><button type="button" data-resource-category="industry" aria-pressed="false">Industry</button></div><small id="resourceMapStatus">Loading map source…</small></aside>
   <div class="landing-vignette" aria-hidden="true"></div>
   <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line fast"></i> Animated transport flow ribbons</span><small>Illustrative hub links · OSM geometry is separate · not live traffic or speed rankings</small></aside>
   <header class="landing-top glass">
@@ -253,6 +255,7 @@
 <script src="military-data.js"></script>
 <script src="coverage-gaps.js"></script>
 <script src="world-engine.js"></script>
-<script src="src/ui/landing.js?v=live-osm-3"></script>
+<script src="src/ui/landing.js?v=resource-map-1"></script>
+<script src="resource-map.js"></script>
 </body>
 </html>
