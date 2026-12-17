@@ -1,4 +1,6 @@
-# Strategy Map: Territory and Resource Intelligence
+# Strategy Map
+
+For the current implementation boundary and acceptance gates, see [Gamma 1.0 scope](GAMMA_SCOPE.md).: Territory and Resource Intelligence
 
 The Strategy Map is a lightweight, real-world resource discovery view inspired by the readability of strategy games. It is not a simulation and does not turn missing map records into claims about resource scarcity.
 
