@@ -100,7 +100,7 @@ out center tags 200;`;
   function densityCells(records) {
     const cells = new Map();
     records.forEach(point => {
-      const key = Math.floor(point.lat * 100) + ":" + Math.floor(point.lon * 100);
+      const key = Math.round(point.lat * 100) + ":" + Math.round(point.lon * 100);
       const cell = cells.get(key) || { lat: 0, lon: 0, count: 0 };
       cell.lat += point.lat; cell.lon += point.lon; cell.count += 1;
       cells.set(key, cell);
