@@ -59,12 +59,14 @@ function loadData(payload,nextMode){
     line.bindPopup(popupFor(flow));
     if(active){
       const marker=L.circleMarker(latlngs[0],{radius:5,color:"#fff",weight:1.5,fillColor:color,fillOpacity:1}).addTo(layer);
-      flows.push({marker,latlngs,progress:Math.random(),duration:9000+Math.min(12000,latlngs.length*1500)});
+      flows.push({marker,latlngs,progress:0,duration:9000+Math.min(12000,latlngs.length*1500)});
     }else{
       L.circleMarker(latlngs[latlngs.length-1],{radius:6,color:"#fff",weight:1.5,fillColor:color,fillOpacity:1}).bindTooltip("STOPPED").addTo(layer);
     }
   });
   const active=parsed.filter(f=>f.status==="active").length,stopped=parsed.length-active;
+  const allPoints=parsed.flatMap(flow=>flow.coordinates.map(pair=>[pair[1],pair[0]]));
+  if(allPoints.length>1)map().fitBounds(L.latLngBounds(allPoints).pad(0.2),{maxZoom:8});
   $("pipeFlowActive").textContent=active+" ACTIVE";$("pipeFlowStopped").textContent=stopped+" STOPPED";
   $("pipeFlowMode").textContent=mode==="demo"?"SIMULATED DEMO":"IMPORTED DATA";
   setStatus(mode==="demo"?"Demo scenario only · not real utility telemetry":parsed.length+" imported flow records · source and timestamps shown per route");
