@@ -35,7 +35,7 @@ Density circles group multiple mapped points in a coarse local grid. They are di
 - Each point links to its OSM record; the map credits OpenStreetMap contributors and CARTO tiles.
 - Data is mapped infrastructure / land use, not live telemetry.
 - Browser geolocation is requested only after the user selects **My area**. The browser location is used to center the map and query the public Overpass service; Pipe-Web does not store a location profile.
-- The default map center is an approximate demonstration area. It is not a detected user location.
+- The default map center is a neutral London demonstration area. It is not a detected maintainer or visitor location; browser geolocation is requested only after an explicit user action.
 - Provider responses may be delayed, incomplete or unavailable. Errors are shown without substituting invented sample points.
 
 ## Method
