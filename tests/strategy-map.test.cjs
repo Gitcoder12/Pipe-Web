@@ -22,6 +22,9 @@ assert.equal(api.classify({ amenity: "drinking_water" }), "water");
 assert.equal(api.classify({ railway: "station" }), "transport");
 assert.equal(api.classify({ landuse: "industrial" }), "industry");
 assert.equal(api.classify({ man_made: "communications_tower" }), "digital");
+assert.equal(api.classify({ landuse: "forest" }), "forestry");
+assert.equal(api.classify({ landuse: "quarry" }), "minerals");
+assert.equal(api.classify({ landuse: "farmland" }), "agriculture");
 assert.equal(api.classify({ shop: "bakery" }), "other");
 
 const normalized = api.normalize([
@@ -56,5 +59,6 @@ const stats = api.categoryStats([
 assert.equal(stats.find(item => item.category === "energy").count, 2);
 assert.equal(stats.find(item => item.category === "energy").nearestKm, 0);
 assert.equal(stats.find(item => item.category === "water").count, 0, "unmapped categories remain explicit zero-coverage states");
+assert.equal(stats.length, 8, "territory inventory covers built and natural resource categories");
 
 console.log("strategy-map.test.cjs: all checks passed");
