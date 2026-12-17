@@ -62,5 +62,10 @@ assert.equal(stats.find(item => item.category === "energy").count, 2);
 assert.equal(stats.find(item => item.category === "energy").nearestKm, 0);
 assert.equal(stats.find(item => item.category === "water").count, 0, "unmapped categories remain explicit zero-coverage states");
 assert.equal(stats.length, 8, "territory inventory covers built and natural resource categories");
+assert.match(api.coverageSummary(stats), /Unmapped in this scan: water/);
+
+const completeStats = stats.map(item => ({ ...item, count: 1 }));
+assert.match(api.coverageSummary(completeStats), /All eight categories/);
+assert.doesNotMatch(api.coverageSummary(completeStats), /five categories/);
 
 console.log("strategy-map.test.cjs: all checks passed");
