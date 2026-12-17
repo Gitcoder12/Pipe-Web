@@ -42,6 +42,8 @@ Density circles group multiple mapped points in a coarse local grid. They are di
 
 The current scan queries OSM objects within 4 km of the map center, normalizes node and way/relation center coordinates, deduplicates by OSM object type and ID, and rejects invalid coordinates. The HUD calculates great-circle distance with the Haversine formula. Density groups records into a coarse latitude/longitude grid and counts records per cell.
 
+For the next implementation phase, see [Resource Intelligence Layer](RESOURCE_INTELLIGENCE.md) for the proposed source-point schema, provenance fields, and reproducible density/heat aggregation contract.
+
 ## Not yet implemented
 
 - Verified resource capacity, output, inventory, supply or demand.
