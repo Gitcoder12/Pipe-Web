@@ -16,6 +16,8 @@ const context = { window, document, navigator: {}, console, setTimeout, clearTim
 vm.runInNewContext(fs.readFileSync("src/resources/strategy-map.js", "utf8"), context);
 const api = window.PipeWebStrategyMapData;
 assert.ok(api, "strategy map exposes pure data helpers");
+assert.deepEqual(Array.from(api.defaultCenter), [51.5074, -0.1278], "default map center is a neutral demo area");
+assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /Kukatpally|Hyderabad/);
 
 assert.equal(api.classify({ power: "substation" }), "energy");
 assert.equal(api.classify({ amenity: "drinking_water" }), "water");
