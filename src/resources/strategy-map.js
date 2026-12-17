@@ -205,6 +205,8 @@ out center tags 200;`;
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
+  window.PipeWebStrategyMapData = { classify, normalize, densityCells };
+
   function render() {
     ensureMap();
     if (!map) { setStatus("Map library unavailable. Check your connection and reload."); return; }
