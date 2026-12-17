@@ -212,6 +212,14 @@
             <div class="strategy-filters" role="group" aria-label="Resource category">
               <button class="active" data-resource="all" type="button">All</button><button data-resource="energy" type="button">Energy</button><button data-resource="water" type="button">Water</button><button data-resource="transport" type="button">Transport</button><button data-resource="industry" type="button">Industry</button><button data-resource="digital" type="button">Digital</button>
             </div>
+            <div id="strategyHud" class="strategy-hud" aria-live="polite">
+              <div class="strategy-resource-card" data-hud-category="energy"><span>ENERGY</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="water"><span>WATER</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="transport"><span>TRANSPORT</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="industry"><span>INDUSTRY</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="digital"><span>DIGITAL</span><strong>—</strong><small>Awaiting scan</small></div>
+            </div>
+            <div id="strategyReport" class="strategy-report">Territory report appears after a successful scan. Missing map records do not prove real-world scarcity.</div>
             <div id="strategyMap" class="strategy-map" role="application" aria-label="Map of nearby resource locations"></div>
             <div class="strategy-footer"><span id="strategyPointCount">0 source points</span><span id="strategyDensity">Density is derived from mapped points</span></div>
           </section>
