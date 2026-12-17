@@ -46,7 +46,7 @@ function status(message){const el=$("liveCounts");if(el)el.textContent=message;c
 function initMap(){
 if(state.map)return true;if(!window.L){status("Map library unavailable · reload after connection");return false;}
 const host=$("liveMap");if(!host)return false;host.hidden=false;
-try{state.map=L.map(host,{zoomControl:false,worldCopyJump:true,preferCanvas:true,attributionControl:true,minZoom:2,maxZoom:18}).setView([22,15],2);
+try{state.map=L.map(host,{zoomControl:false,worldCopyJump:true,preferCanvas:true,attributionControl:true,minZoom:2,maxZoom:18}).setView([22,15],2);window.pipeWebMap=state.map;window.dispatchEvent(new Event("pipeweb:map-ready"));
 L.control.zoom({position:"bottomright"}).addTo(state.map);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:2,maxZoom:19,crossOrigin:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(state.map);
 state.ribbonRenderer=typeof L.svg==="function"?L.svg({padding:.5}).addTo(state.map):null;
