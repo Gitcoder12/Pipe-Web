@@ -45,4 +45,16 @@ const cells = api.densityCells([
 assert.equal(cells.length, 1, "only cells with multiple source points are density clusters");
 assert.equal(cells[0].count, 3, "density counts source points rather than claiming capacity");
 
+
+const oneDegree = api.distanceKm({ lat: 0, lon: 0 }, { lat: 0, lon: 1 });
+assert.ok(oneDegree > 111 && oneDegree < 112, "distance uses a geographic great-circle calculation");
+const stats = api.categoryStats([
+  { category: "energy", lat: 17.49, lon: 78.39 },
+  { category: "energy", lat: 17.50, lon: 78.40 },
+  { category: "transport", lat: 17.49, lon: 78.39 }
+], { lat: 17.49, lon: 78.39 });
+assert.equal(stats.find(item => item.category === "energy").count, 2);
+assert.equal(stats.find(item => item.category === "energy").nearestKm, 0);
+assert.equal(stats.find(item => item.category === "water").count, 0, "unmapped categories remain explicit zero-coverage states");
+
 console.log("strategy-map.test.cjs: all checks passed");
