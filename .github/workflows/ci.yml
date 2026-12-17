@@ -28,6 +28,7 @@ jobs:
           node tests/maritime.test.cjs
           node tests/recorder.test.cjs
           node tests/landing.test.cjs
+          node tests/flow-arrows.test.cjs
           node tests/platform-integrity.test.cjs
           node tests/path-worker.test.cjs
       - name: Verify application entry points
@@ -49,6 +50,8 @@ jobs:
           test -s src/feeds/maritime.js
           test -s src/feeds/recorder.js
           test -s src/ui/landing.js
+          test -s src/ui/flow-arrows.js
+          grep -q 'src/ui/flow-arrows.js' index.html
           test -s workers/live-api.js
           test -s flow-explorer.js
           test -s world-engine.js

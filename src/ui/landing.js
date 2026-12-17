@@ -71,6 +71,12 @@ function drawFlowPath(from,to,options){
  }else{
    layer=L.polyline([[points[0].lat,points[0].lng],[points[1].lat,points[1].lng]],{color,weight:2.7,opacity:.9,dashArray:"10 6",className:css}).addTo(state.map);
    layer.bindTooltip(options.label,{sticky:true});
+   if(window.PipeWebFlowArrows){
+     const arrow=window.PipeWebFlowArrows.addFallbackArrow(
+       state.map,L,[points[0].lat,points[0].lng],[points[1].lat,points[1].lng],color
+     );
+     if(arrow)state.ribbonLayers.push(arrow);
+   }
  }
  state.ribbonLayers.push(layer);return layer;
 }
