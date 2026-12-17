@@ -13,7 +13,8 @@
     industry: ["industrial", "landuse", "man_made"],
     digital: ["telecom", "communication", "man_made"]
   };
-  let map = null, points = [], layers = [], selected = "all", scanController = null, userMarker = null;\n  let lastSuccessfulScanAt = null, pointsStale = false;
+  let map = null, points = [], layers = [], selected = "all", scanController = null, userMarker = null;
+  let lastSuccessfulScanAt = null, pointsStale = false;
 
   function classify(tags = {}) {
     if (tags.power || /^(fuel|charging_station)$/.test(tags.amenity || "")) return "energy";
