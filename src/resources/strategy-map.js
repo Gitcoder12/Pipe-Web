@@ -1,0 +1,229 @@
+/* Pipe-Web strategy map: minimal, source-aware local resource discovery. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_CENTER = [17.4948, 78.3996]; // Approximate Kukatpally area; browser geolocation is user-initiated.
+  const RADIUS_METERS = 4000;
+  const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  const COLORS = { energy: "#d69b42", water: "#4b9cc8", transport: "#7b91a6", industry: "#8c9b73", digital: "#9b83bd", other: "#8b969b" };
+  const FILTERS = {
+    energy: ["power", "amenity"],
+    water: ["water", "man_made"],
+    transport: ["transport", "railway", "aeroway", "highway", "amenity", "public_transport"],
+    industry: ["industrial", "landuse", "man_made"],
+    digital: ["telecom", "communication", "man_made"]
+  };
+  let map = null, points = [], layers = [], selected = "all", scanController = null, userMarker = null;
+
+  function classify(tags = {}) {
+    if (tags.power || /^(fuel|charging_station)$/.test(tags.amenity || "")) return "energy";
+    if (tags.water || /^(water_works|water_tower|water_well|reservoir_covered)$/.test(tags.man_made || "") || /^(drinking_water|wastewater_plant)$/.test(tags.amenity || "")) return "water";
+    if (tags.railway || tags.aeroway || tags.public_transport || /^(bus_station|ferry_terminal|parking)$/.test(tags.amenity || "") || tags.highway === "bus_stop") return "transport";
+    if (tags.industrial || tags.landuse === "industrial" || /^(works|factory)$/.test(tags.man_made || "")) return "industry";
+    if (tags.telecom || tags.communication || /^(communications_tower|mast)$/.test(tags.man_made || "")) return "digital";
+    return "other";
+  }
+
+  function label(tags = {}) {
+    return tags.name || tags.operator || tags.brand || tags.amenity || tags.power || tags.railway || tags.man_made || tags.industrial || "Mapped resource location";
+  }
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  }
+
+  function buildQuery(lat, lon) {
+    const around = `(around:${RADIUS_METERS},${lat},${lon})`;
+    return `[out:json][timeout:18];
+(
+  nwr${around}["power"~"plant|substation|generator|transformer"];
+  nwr${around}["amenity"~"fuel|charging_station|drinking_water|wastewater_plant|bus_station|ferry_terminal|parking"];
+  nwr${around}["man_made"~"water_works|water_tower|water_well|reservoir_covered|works|factory|communications_tower|mast"];
+  nwr${around}["water"];
+  nwr${around}["railway"~"station|halt|yard"];
+  nwr${around}["aeroway"~"aerodrome|terminal"];
+  nwr${around}["public_transport"~"station|stop_area"];
+  nwr${around}["industrial"];
+  nwr${around}["landuse"="industrial"];
+  nwr${around}["telecom"];
+  nwr${around}["communication"];
+);
+out center tags 200;`;
+  }
+
+  async function request(query, signal) {
+    let lastError;
+    for (const endpoint of ENDPOINTS) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Accept": "application/json" },
+          body: "data=" + encodeURIComponent(query),
+          signal
+        });
+        if (!response.ok) throw new Error("OpenStreetMap query returned HTTP " + response.status);
+        const payload = await response.json();
+        if (!payload || !Array.isArray(payload.elements)) throw new Error("The map provider returned an invalid response.");
+        return payload.elements;
+      } catch (error) {
+        lastError = error;
+        if (error.name === "AbortError") throw error;
+      }
+    }
+    throw lastError || new Error("Resource data is unavailable.");
+  }
+
+  function normalize(elements) {
+    const seen = new Set();
+    return elements.flatMap(element => {
+      const lat = Number.isFinite(element.lat) ? element.lat : element.center?.lat;
+      const lon = Number.isFinite(element.lon) ? element.lon : element.center?.lon;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+      const id = element.type + "/" + element.id;
+      if (seen.has(id)) return [];
+      seen.add(id);
+      const tags = element.tags || {};
+      return [{
+        id, lat, lon, name: label(tags), category: classify(tags),
+        kind: "mapped_infrastructure", provider: "OpenStreetMap",
+        sourceUrl: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
+        tags
+      }];
+    });
+  }
+
+  function clearLayers() {
+    layers.forEach(layer => map && map.removeLayer(layer));
+    layers = [];
+  }
+
+  function densityCells(records) {
+    const cells = new Map();
+    records.forEach(point => {
+      const key = Math.floor(point.lat * 100) + ":" + Math.floor(point.lon * 100);
+      const cell = cells.get(key) || { lat: 0, lon: 0, count: 0 };
+      cell.lat += point.lat; cell.lon += point.lon; cell.count += 1;
+      cells.set(key, cell);
+    });
+    return [...cells.values()].filter(cell => cell.count > 1).map(cell => ({
+      ...cell, lat: cell.lat / cell.count, lon: cell.lon / cell.count
+    }));
+  }
+
+  function renderPoints() {
+    if (!map) return;
+    clearLayers();
+    const visible = points.filter(point => selected === "all" || point.category === selected);
+    densityCells(visible).forEach(cell => {
+      const circle = L.circle([cell.lat, cell.lon], {
+        radius: Math.min(650, 170 + cell.count * 65),
+        color: "#bd9253", weight: 1, opacity: 0.55,
+        fillColor: "#d7ad70", fillOpacity: 0.12, interactive: true
+      }).addTo(map);
+      circle.bindTooltip(cell.count + " mapped source points in this local grid cell");
+      layers.push(circle);
+    });
+    visible.forEach(point => {
+      const color = COLORS[point.category] || COLORS.other;
+      const marker = L.circleMarker([point.lat, point.lon], {
+        radius: 5, color: "#f8f5ed", weight: 1.4, fillColor: color, fillOpacity: 0.96
+      }).addTo(map);
+      marker.bindPopup(
+        '<div class="strategy-popup"><strong>' + escape(point.name) + '</strong>' +
+        '<span>' + escape(point.category.toUpperCase()) + ' · MAPPED INFRASTRUCTURE</span>' +
+        '<small>Source: OpenStreetMap · ' + escape(point.id) + '</small>' +
+        '<a href="' + escape(point.sourceUrl) + '" target="_blank" rel="noopener noreferrer">View source record ↗</a></div>'
+      );
+      layers.push(marker);
+    });
+    $("strategyPointCount").textContent = visible.length + " source points";
+    $("strategyDensity").textContent = densityCells(visible).length + " resource clusters · density counts mapped points, not capacity";
+  }
+
+  function setStatus(message) { $("strategyStatus").textContent = message; }
+
+  async function scan() {
+    if (!map) return;
+    if (scanController) scanController.abort();
+    scanController = new AbortController();
+    const controller = scanController;
+    const center = map.getCenter();
+    setStatus("Scanning a 4 km area for mapped resources…");
+    $("strategyRefresh").disabled = true;
+    try {
+      const elements = await request(buildQuery(center.lat, center.lng), controller.signal);
+      if (controller !== scanController) return;
+      points = normalize(elements);
+      renderPoints();
+      const categories = new Set(points.map(point => point.category)).size;
+      setStatus(points.length + " mapped locations · " + categories + " categories · OpenStreetMap");
+    } catch (error) {
+      if (error.name !== "AbortError") setStatus("Resource scan unavailable. Try again later; no sample points are substituted.");
+    } finally {
+      if (controller === scanController) {
+        $("strategyRefresh").disabled = false;
+        scanController = null;
+      }
+    }
+  }
+
+  function ensureMap() {
+    if (map || !window.L) return;
+    map = L.map("strategyMap", { zoomControl: true, minZoom: 10, maxZoom: 18, scrollWheelZoom: true })
+      .setView(DEFAULT_CENTER, 14);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(map);
+    map.on("moveend", () => {
+      if (map.getZoom() >= 12) scan();
+    });
+  }
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setStatus("Location access is unavailable in this browser.");
+      return;
+    }
+    setStatus("Requesting your location…");
+    navigator.geolocation.getCurrentPosition(position => {
+      const lat = position.coords.latitude, lon = position.coords.longitude;
+      map.setView([lat, lon], 14);
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([lat, lon], {
+        radius: 7, color: "#fff", weight: 2, fillColor: "#345f50", fillOpacity: 1
+      }).addTo(map).bindTooltip("Your location · visible only in this browser session");
+      setStatus("Centered on your location. Scanning nearby resources…");
+      scan();
+    }, error => {
+      const messages = {
+        1: "Location permission was not granted. You can still explore the default area.",
+        2: "Your location could not be determined. Try again or explore the default area.",
+        3: "Location request timed out. Try again."
+      };
+      setStatus(messages[error.code] || "Location unavailable. You can still explore the default area.");
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }
+
+  function render() {
+    ensureMap();
+    if (!map) { setStatus("Map library unavailable. Check your connection and reload."); return; }
+    setTimeout(() => map.invalidateSize(), 80);
+    if (!points.length) scan();
+  }
+
+  document.querySelectorAll("[data-resource]").forEach(button => {
+    button.addEventListener("click", () => {
+      selected = button.dataset.resource;
+      document.querySelectorAll("[data-resource]").forEach(item => {
+        const active = item === button;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      renderPoints();
+    });
+  });
+  $("strategyLocate").addEventListener("click", locate);
+  $("strategyRefresh").addEventListener("click", scan);
+  window.PipeWebStrategyMap = { render, scan, locate };
+})();
