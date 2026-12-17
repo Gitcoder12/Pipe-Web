@@ -197,7 +197,7 @@
             <label class="place-label"><span>GLOBAL FLOW LAYER</span><select id="worldFlowType"><option value="air">Air connectivity</option><option value="digital">Digital backbone</option><option value="maritime">Maritime corridors</option><option value="energy">Energy connections</option></select></label>
             <span id="worldDescription" class="import-status">Not yet implemented — verified global flow layers are not connected</span>
           </div>
-          <div class="map-legend">
+          <div id="mapLegend" class="map-legend">
             <span><i class="legend-line rank-fast"></i><span id="rankLegendOne">Fastest</span></span>
             <span><i class="legend-line rank-medium"></i><span id="rankLegendTwo">Medium</span></span>
             <span><i class="legend-line rank-slow"></i><span id="rankLegendThree">Slowest</span></span>
@@ -216,7 +216,7 @@
             <div class="strategy-footer"><span id="strategyPointCount">0 source points</span><span id="strategyDensity">Density is derived from mapped points</span></div>
           </section>
           <svg id="networkMap" viewBox="0 0 900 440" role="img" aria-label="Interactive network diagram showing origin, destination and optimized flow paths"></svg>
-          <div class="map-caption"><span>FIG. 01</span><span id="mapHint">Green = best · Yellow = medium · Red = slowest</span><span>PIPE-WEB / CARTOGRAPHY</span></div>
+          <div id="mapCaption" class="map-caption"><span>FIG. 01</span><span id="mapHint">Green = best · Yellow = medium · Red = slowest</span><span>PIPE-WEB / CARTOGRAPHY</span></div>
         </div>
       </div>
     </section>
