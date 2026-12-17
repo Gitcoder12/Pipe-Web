@@ -14,6 +14,7 @@
     digital: ["telecom", "communication", "man_made"]
   };
   let map = null, points = [], layers = [], selected = "all", scanController = null, userMarker = null;
+  let lastSuccessfulScanAt = null, pointsStale = false;
 
   function classify(tags = {}) {
     if (tags.power || /^(fuel|charging_station)$/.test(tags.amenity || "")) return "energy";
@@ -95,10 +96,19 @@ out center tags 200;`;
       return [{
         id, lat, lon, name: label(tags), category: classify(tags),
         kind: "mapped_infrastructure", provider: "OpenStreetMap",
+        license: "ODbL-1.0", metricType: "mapped_presence",
+        operationalStatus: "unknown", capacity: null, actualFlow: null, unit: null,
         sourceUrl: "https://www.openstreetmap.org/" + element.type + "/" + element.id,
         tags
       }];
     });
+  }
+
+  function withRetrievalMetadata(records, retrievedAt) {
+    if (typeof retrievedAt !== "string" || !Number.isFinite(Date.parse(retrievedAt))) {
+      throw new TypeError("retrievedAt must be a valid ISO-compatible timestamp");
+    }
+    return records.map(record => ({ ...record, retrievedAt }));
   }
 
   function clearLayers() {
@@ -166,7 +176,10 @@ out center tags 200;`;
     const transportCount = stats.find(stat => stat.category === "transport").count;
     const report = records.length + " mapped sites · " + clusters + " resource clusters · " +
       represented + "/8 categories represented · " + transportCount + " mapped transport nodes.";
-    $("strategyReport").textContent = report + coverageSummary(stats);
+    const evidence = "Evidence: mapped presence only; OSM points do not provide capacity, actual output, or utilization.";
+    const retrieval = lastSuccessfulScanAt ? " Last successful retrieval: " + lastSuccessfulScanAt + "." : "";
+    const stale = pointsStale ? " WARNING: these are stale results from the last successful scan; the latest refresh failed or is still pending." : "";
+    $("strategyReport").textContent = report + coverageSummary(stats) + " " + evidence + retrieval + stale;
   }
 
   function renderPoints() {
@@ -186,7 +199,8 @@ out center tags 200;`;
     visible.forEach(point => {
       const color = COLORS[point.category] || COLORS.other;
       const marker = L.circleMarker([point.lat, point.lon], {
-        radius: 5, color: "#f8f5ed", weight: 1.4, fillColor: color, fillOpacity: 0.96
+        radius: 5, color: "#f8f5ed", weight: 1.4, fillColor: color,
+        opacity: pointsStale ? 0.55 : 1, fillOpacity: pointsStale ? 0.4 : 0.96
       }).addTo(map);
       marker.bindPopup(
         '<div class="strategy-popup"><strong>' + escape(point.name) + '</strong>' +
@@ -205,6 +219,10 @@ out center tags 200;`;
   let scanTimer = null;
   function scheduleScan() {
     if (scanTimer) clearTimeout(scanTimer);
+    if (points.length) {
+      pointsStale = true;
+      renderPoints();
+    }
     scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 450);
   }
 
@@ -214,17 +232,34 @@ out center tags 200;`;
     scanController = new AbortController();
     const controller = scanController;
     const center = map.getCenter();
-    setStatus("Scanning a 4 km area for mapped resources…");
+    if (points.length) {
+      pointsStale = true;
+      renderPoints();
+      setStatus("Refreshing mapped resources… previous results are marked stale.");
+    } else {
+      setStatus("Scanning a 4 km area for mapped resources…");
+    }
     $("strategyRefresh").disabled = true;
     try {
       const elements = await request(buildQuery(center.lat, center.lng), controller.signal);
       if (controller !== scanController) return;
-      points = normalize(elements);
+      const retrievedAt = new Date().toISOString();
+      points = withRetrievalMetadata(normalize(elements), retrievedAt);
+      lastSuccessfulScanAt = retrievedAt;
+      pointsStale = false;
       renderPoints();
       const categories = new Set(points.map(point => point.category)).size;
       setStatus(points.length + " mapped locations · " + categories + " resource classes · OpenStreetMap");
     } catch (error) {
-      if (error.name !== "AbortError") setStatus("Resource scan unavailable. Try again later; no sample points are substituted.");
+      if (error.name !== "AbortError") {
+        pointsStale = points.length > 0;
+        renderPoints();
+        setStatus(
+          pointsStale
+            ? "Resource scan unavailable. Showing the last successful results as stale; no sample points are substituted."
+            : "Resource scan unavailable. Try again later; no sample points are substituted."
+        );
+      }
     } finally {
       if (controller === scanController) {
         $("strategyRefresh").disabled = false;
@@ -277,7 +312,7 @@ out center tags 200;`;
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
-  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats, coverageSummary, defaultCenter: DEFAULT_CENTER.slice() };
+  window.PipeWebStrategyMapData = { classify, normalize, withRetrievalMetadata, densityCells, distanceKm, categoryStats, coverageSummary, defaultCenter: DEFAULT_CENTER.slice() };
 
   function render() {
     ensureMap();
