@@ -140,6 +140,15 @@ out center tags 200;`;
     });
   }
 
+  function coverageSummary(stats) {
+    const missing = stats.filter(stat => stat.count === 0).map(stat => stat.category);
+    if (missing.length) {
+      return " Unmapped in this scan: " + missing.join(", ") +
+        ". This is a data-coverage gap, not proof that the resource is absent.";
+    }
+    return " All eight categories have mapped records; this does not measure capacity or availability.";
+  }
+
   function renderHud(records) {
     const center = map ? map.getCenter() : null;
     const stats = categoryStats(records, center);
@@ -155,12 +164,9 @@ out center tags 200;`;
     const clusters = densityCells(records).length;
     const represented = stats.filter(stat => stat.count > 0).length;
     const transportCount = stats.find(stat => stat.category === "transport").count;
-    const missing = stats.filter(stat => stat.count === 0).map(stat => stat.category);
     const report = records.length + " mapped sites · " + clusters + " resource clusters · " +
       represented + "/8 categories represented · " + transportCount + " mapped transport nodes.";
-    $("strategyReport").textContent = report + (missing.length
-      ? " Unmapped in this scan: " + missing.join(", ") + ". This is a data-coverage gap, not proof that the resource is absent."
-      : " All five categories have mapped records; this does not measure capacity or availability.");
+    $("strategyReport").textContent = report + coverageSummary(stats);
   }
 
   function renderPoints() {
@@ -271,7 +277,7 @@ out center tags 200;`;
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
 
-  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats };
+  window.PipeWebStrategyMapData = { classify, normalize, densityCells, distanceKm, categoryStats, coverageSummary };
 
   function render() {
     ensureMap();
