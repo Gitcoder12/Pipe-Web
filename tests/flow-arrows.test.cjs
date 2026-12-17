@@ -73,7 +73,16 @@ function renderGeoView(mode,state=null){
   svg(){return layer();},
   polyline(){return layer();},
   circleMarker(){return layer();},
-  featureGroup(){return {getBounds(){return {isValid(){return true;},pad(){return {};}}};}},
+  featureGroup(){
+   return {
+    getBounds(){
+     return {
+      isValid(){return true;},
+      pad(){return {};}
+     };
+    }
+   };
+  },
   divIcon(options){return options;},
   marker(position,options){
    return {addTo(target){arrowMarkers.push({position,options,map:target});return this;}};
