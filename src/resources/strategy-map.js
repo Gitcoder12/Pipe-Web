@@ -78,7 +78,7 @@ out center tags 200;`;
     return elements.flatMap(element => {
       const lat = Number.isFinite(element.lat) ? element.lat : element.center?.lat;
       const lon = Number.isFinite(element.lon) ? element.lon : element.center?.lon;
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return [];
       const id = element.type + "/" + element.id;
       if (seen.has(id)) return [];
       seen.add(id);
