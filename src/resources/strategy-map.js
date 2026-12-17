@@ -121,7 +121,9 @@ out center tags 200;`;
 
   function distanceKm(a, b) {
     const radians = value => value * Math.PI / 180;
-    const dLat = radians(b.lat - a.lat), dLon = radians(b.lon - a.lon);
+    const lonA = Number.isFinite(a.lon) ? a.lon : a.lng;
+    const lonB = Number.isFinite(b.lon) ? b.lon : b.lng;
+    const dLat = radians(b.lat - a.lat), dLon = radians(lonB - lonA);
     const lat1 = radians(a.lat), lat2 = radians(b.lat);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
     return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
@@ -194,6 +196,12 @@ out center tags 200;`;
 
   function setStatus(message) { $("strategyStatus").textContent = message; }
 
+  let scanTimer = null;
+  function scheduleScan() {
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 450);
+  }
+
   async function scan() {
     if (!map) return;
     if (scanController) scanController.abort();
@@ -228,7 +236,7 @@ out center tags 200;`;
       attribution: '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
     }).addTo(map);
     map.on("moveend", () => {
-      if (map.getZoom() >= 12) scan();
+      if (map.getZoom() >= 12) scheduleScan();
     });
   }
 
@@ -241,13 +249,14 @@ out center tags 200;`;
     navigator.geolocation.getCurrentPosition(position => {
       const lat = position.coords.latitude, lon = position.coords.longitude;
       $("strategyAreaName").textContent = "Your selected area";
+      const current = map.getCenter();
       map.setView([lat, lon], 14);
       if (userMarker) map.removeLayer(userMarker);
       userMarker = L.circleMarker([lat, lon], {
         radius: 7, color: "#fff", weight: 2, fillColor: "#345f50", fillOpacity: 1
       }).addTo(map).bindTooltip("Your location · visible only in this browser session");
       setStatus("Centered on your location. Scanning nearby resources…");
-      scan();
+      if (distanceKm(current, { lat, lon }) < 0.05) scan();
     }, error => {
       const messages = {
         1: "Location permission was not granted. You can still explore the default area.",
