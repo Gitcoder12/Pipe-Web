@@ -39,7 +39,17 @@ const normalized = api.normalize([
 assert.equal(normalized.length, 2, "deduplicates provider IDs and rejects missing/invalid coordinates");
 assert.equal(normalized[0].kind, "mapped_infrastructure");
 assert.equal(normalized[0].provider, "OpenStreetMap");
+assert.equal(normalized[0].license, "ODbL-1.0");
+assert.equal(normalized[0].metricType, "mapped_presence");
+assert.equal(normalized[0].operationalStatus, "unknown");
+assert.equal(normalized[0].capacity, null);
+assert.equal(normalized[0].actualFlow, null);
+assert.equal(normalized[0].unit, null);
 assert.equal(normalized[0].sourceUrl, "https://www.openstreetmap.org/node/1");
+const timestamped = api.withRetrievalMetadata(normalized, "2026-12-18T00:00:00.000Z");
+assert.equal(timestamped[0].retrievedAt, "2026-12-18T00:00:00.000Z");
+assert.equal(timestamped[0].license, "ODbL-1.0");
+assert.throws(() => api.withRetrievalMetadata(normalized, "not-a-date"), /valid ISO-compatible timestamp/);
 
 const cells = api.densityCells([
   { lat: 17.490, lon: 78.390 },
