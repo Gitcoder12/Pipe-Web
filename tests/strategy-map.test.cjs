@@ -51,6 +51,8 @@ assert.equal(cells[0].count, 3, "density counts source points rather than claimi
 
 const oneDegree = api.distanceKm({ lat: 0, lon: 0 }, { lat: 0, lon: 1 });
 assert.ok(oneDegree > 111 && oneDegree < 112, "distance uses a geographic great-circle calculation");
+const leafletCenterDistance = api.distanceKm({ lat: 0, lng: 1 }, { lat: 0, lon: 0 });
+assert.ok(leafletCenterDistance > 111 && leafletCenterDistance < 112, "distance accepts Leaflet lat/lng coordinates");
 const stats = api.categoryStats([
   { category: "energy", lat: 17.49, lon: 78.39 },
   { category: "energy", lat: 17.50, lon: 78.40 },
