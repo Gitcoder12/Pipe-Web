@@ -13,8 +13,8 @@ function arrowDescriptor(from,to){
 }
 function arrowSvg(color="#d7a77b",bearing=0){
   const safe=/^#[0-9a-f]{3,8}$/i.test(color)?color:"#d7a77b";
-  const angle=Number.isFinite(bearing)?bearing:0;
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12 21 4 16 12 21 20 3 12Z" fill="'+safe+'" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" transform="rotate('+angle+' 12 12)"/></svg>';
+  const angle=Number.isFinite(bearing)?bearing-90:0;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4 21 12 3 20 7 12 3 4Z" fill="'+safe+'" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" transform="rotate('+angle+' 12 12)"/></svg>';
 }
 function addFallbackArrow(map,L,from,to,color){
   const descriptor=arrowDescriptor(from,to);
