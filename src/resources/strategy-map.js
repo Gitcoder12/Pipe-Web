@@ -5,7 +5,7 @@
   const DEFAULT_CENTER = [17.4948, 78.3996]; // Approximate Kukatpally area; browser geolocation is user-initiated.
   const RADIUS_METERS = 4000;
   const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
-  const COLORS = { energy: "#d69b42", water: "#4b9cc8", transport: "#7b91a6", industry: "#8c9b73", digital: "#9b83bd", other: "#8b969b" };
+  const COLORS = { energy: "#d69b42", water: "#4b9cc8", transport: "#7b91a6", industry: "#8c9b73", digital: "#9b83bd", forestry: "#64845b", minerals: "#9b8b78", agriculture: "#a4a05e", other: "#8b969b" };
   const FILTERS = {
     energy: ["power", "amenity"],
     water: ["water", "man_made"],
@@ -21,6 +21,9 @@
     if (tags.railway || tags.aeroway || tags.public_transport || /^(bus_station|ferry_terminal|parking)$/.test(tags.amenity || "") || tags.highway === "bus_stop") return "transport";
     if (tags.industrial || tags.landuse === "industrial" || /^(works|factory)$/.test(tags.man_made || "")) return "industry";
     if (tags.telecom || tags.communication || /^(communications_tower|mast)$/.test(tags.man_made || "")) return "digital";
+    if (tags.landuse === "forest" || tags.natural === "wood") return "forestry";
+    if (tags.landuse === "quarry" || tags.man_made === "mine" || tags.man_made === "adit" || tags.industrial === "mine") return "minerals";
+    if (/^(farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture|allotments)$/.test(tags.landuse || "")) return "agriculture";
     return "other";
   }
 
@@ -47,6 +50,12 @@
   nwr${around}["landuse"="industrial"];
   nwr${around}["telecom"];
   nwr${around}["communication"];
+  nwr${around}["landuse"="forest"];
+  nwr${around}["natural"="wood"];
+  nwr${around}["landuse"="quarry"];
+  nwr${around}["man_made"~"mine|adit"];
+  nwr${around}["industrial"="mine"];
+  nwr${around}["landuse"~"farmland|orchard|vineyard|plant_nursery|greenhouse_horticulture|allotments"];
 );
 out center tags 200;`;
   }
@@ -119,7 +128,7 @@ out center tags 200;`;
   }
 
   function categoryStats(records, center) {
-    const categories = ["energy", "water", "transport", "industry", "digital"];
+    const categories = ["energy", "water", "transport", "industry", "digital", "forestry", "minerals", "agriculture"];
     return categories.map(category => {
       const matches = records.filter(point => point.category === category);
       const nearest = matches.length && center
@@ -146,7 +155,7 @@ out center tags 200;`;
     const transportCount = stats.find(stat => stat.category === "transport").count;
     const missing = stats.filter(stat => stat.count === 0).map(stat => stat.category);
     const report = records.length + " mapped sites · " + clusters + " resource clusters · " +
-      represented + "/5 categories represented · " + transportCount + " mapped transport nodes.";
+      represented + "/8 categories represented · " + transportCount + " mapped transport nodes.";
     $("strategyReport").textContent = report + (missing.length
       ? " Unmapped in this scan: " + missing.join(", ") + ". This is a data-coverage gap, not proof that the resource is absent."
       : " All five categories have mapped records; this does not measure capacity or availability.");
@@ -199,7 +208,7 @@ out center tags 200;`;
       points = normalize(elements);
       renderPoints();
       const categories = new Set(points.map(point => point.category)).size;
-      setStatus(points.length + " mapped locations · " + categories + " categories · OpenStreetMap");
+      setStatus(points.length + " mapped locations · " + categories + " resource classes · OpenStreetMap");
     } catch (error) {
       if (error.name !== "AbortError") setStatus("Resource scan unavailable. Try again later; no sample points are substituted.");
     } finally {
@@ -231,6 +240,7 @@ out center tags 200;`;
     setStatus("Requesting your location…");
     navigator.geolocation.getCurrentPosition(position => {
       const lat = position.coords.latitude, lon = position.coords.longitude;
+      $("strategyAreaName").textContent = "Your selected area";
       map.setView([lat, lon], 14);
       if (userMarker) map.removeLayer(userMarker);
       userMarker = L.circleMarker([lat, lon], {
