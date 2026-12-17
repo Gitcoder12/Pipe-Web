@@ -8,9 +8,9 @@ transport:{label:"Transport",selectors:['node["railway"~"station|halt"]({bbox});
 agriculture:{label:"Agriculture",selectors:['node["landuse"~"farmland|orchard|vineyard"]({bbox});','way["landuse"~"farmland|orchard|vineyard"]({bbox});']},
 industry:{label:"Industry",selectors:['node["landuse"="industrial"]({bbox});','way["landuse"="industrial"]({bbox});']}
 };
-let map=null,layer=null,active="energy",request=null,timer=null;
+let map=null,layer=null,active="energy",request=null,timer=null,pollTimer=null;
 const status=message=>{const el=document.getElementById("resourceMapStatus");if(el)el.textContent=message;};
-function init(){if(!window.L||!window.pipeWebMap)return false;map=window.pipeWebMap;layer=L.layerGroup().addTo(map);refresh();map.on("moveend",schedule);return true;}
+function init(){if(!window.L||!window.pipeWebMap)return false;if(map)return true;map=window.pipeWebMap;layer=L.layerGroup().addTo(map);refresh();map.on("moveend",schedule);if(pollTimer===null)pollTimer=window.setInterval(()=>{if(!document.hidden)refresh();},120000);return true;}
 function schedule(){clearTimeout(timer);timer=setTimeout(refresh,900);}
 async function refresh(){
 if(!map)return;
