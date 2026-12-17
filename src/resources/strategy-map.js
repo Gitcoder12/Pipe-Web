@@ -256,7 +256,11 @@ out center tags 200;`;
         radius: 7, color: "#fff", weight: 2, fillColor: "#345f50", fillOpacity: 1
       }).addTo(map).bindTooltip("Your location · visible only in this browser session");
       setStatus("Centered on your location. Scanning nearby resources…");
-      if (distanceKm(current, { lat, lon }) < 0.05) scan();
+      if (distanceKm(current, { lat, lon }) < 0.05) {
+        if (scanTimer) clearTimeout(scanTimer);
+        scanTimer = null;
+        scan();
+      }
     }, error => {
       const messages = {
         1: "Location permission was not granted. You can still explore the default area.",
