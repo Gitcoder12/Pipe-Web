@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="Find ARK Alpha, RepoForge Omega or PipeWeb Gamma by alternate names and remembered purposes.">
+  <title>Project Recall — Gitcoder12</title>
+  <link rel="stylesheet" href="project-recall.css">
+</head>
+<body>
+  <main class="recall-shell">
+    <header class="recall-header">
+      <a class="back-link" href="./">← Back to PipeWeb Gamma</a>
+      <span class="eyebrow">GITCODER12 · PROJECT DIRECTORY</span>
+    </header>
+    <section class="recall-intro">
+      <p class="eyebrow">PROJECT RECALL / ALTERNATE NAMES</p>
+      <h1>Forgot the repository name?</h1>
+      <p>Search by what a project does, a phrase you remember, or one of its alternate names. The result points back to the canonical GitHub repository.</p>
+      <label class="search-label" for="projectQuery">What do you remember?</label>
+      <div class="search-row">
+        <input id="projectQuery" type="search" autocomplete="off" placeholder="e.g. agent safety testing, codebase repair, global network flow map">
+        <button id="clearProjectQuery" type="button">Clear</button>
+      </div>
+      <p id="resultSummary" class="result-summary" aria-live="polite">All three projects</p>
+    </section>
+    <section id="projectResults" class="project-results" aria-live="polite"></section>
+    <footer class="recall-footer">
+      <p>Offline lexical matching · No AI API or external search call · Scores explain matching strength, not project quality.</p>
+    </footer>
+  </main>
+  <script type="module" src="src/project-recall-page.mjs"></script>
+</body>
+</html>
