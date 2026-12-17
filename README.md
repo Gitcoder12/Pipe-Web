@@ -1,5 +1,27 @@
 # PipeWeb Gamma
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [2D map and online geographic data](#2d-map-and-online-geographic-data) | Chapter |
+| 02 · [Current landing map data integration](#current-landing-map-data-integration) | Chapter |
+| 03 · [Animated 2D flow ribbons](#animated-2d-flow-ribbons) | Chapter |
+| 04 · [Network coverage and honest status](#network-coverage-and-honest-status) | Chapter |
+| 05 · [Route optimization](#route-optimization) | Chapter |
+| 06 · [Run](#run) | Chapter |
+| 07 · [Interview demo](#interview-demo) | Chapter |
+| 08 · [Data attribution](#data-attribution) | Chapter |
+| 09 · [Development priorities](#development-priorities) | Chapter |
+| 10 · [License](#license) | Chapter |
+| 11 · [Comparison with established open-source foundations](#comparison-with-established-open-source-foundations) | Chapter |
+| 12 · [Differentiation and limits](#differentiation-and-limits) | Section |
+<!-- BOOK-NAV-END -->
+
+---
+
+
 **Global path and movement intelligence.** Explore connected networks, inspect geographic data, and compare candidate paths by time, distance, cost, or energy.
 
 ## 2D map and online geographic data
@@ -92,32 +114,4 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a 90-second product wal
 ## License
 
 See [LICENSE](LICENSE). Third-party datasets retain their own licenses and attribution requirements.
-
----
-
-## Repository navigation
-
-[Alphabetical file index](FILE_INDEX.md)
-
----
-
-## Comparison with established open-source foundations
-
-Pipe-Web combines a geographic interface, public infrastructure geometry, route-objective comparison, and schematic network exploration. It builds on established projects rather than replacing them.
-
-| Project | Established strength | Relationship to Pipe-Web |
-|---|---|---|
-| [OpenStreetMap](https://github.com/openstreetmap/openstreetmap-website) | Broad collaborative geographic data ecosystem | Supplies mapped geometry; it is not live traffic telemetry |
-| [OSRM](https://github.com/Project-OSRM/osrm-backend) | Mature high-performance road routing | A strong road-routing foundation; Pipe-Web's multi-objective planner is an exploratory layer, not a proven performance replacement |
-| [Globe.gl](https://github.com/vasturiano/globe.gl) | Dedicated 3D globe visualization | Useful as a visualization reference; Pipe-Web currently uses Leaflet's 2D map and does not ship a 3D globe renderer |
-
-### Differentiation and limits
-
-- **Multi-network exploration:** the product concept spans road, rail, pipeline, maritime, and digital network layers.
-- **Multiple route objectives:** fastest-time, shortest-distance, lowest-cost, and lowest-energy comparisons use configured weights and estimates.
-- **Data transparency:** mapped geometry, provider observations, estimates, and illustrative ribbons are kept distinct.
-
-OpenStreetMap has far broader geographic coverage, and OSRM has substantially more mature routing infrastructure. Pipe-Web's coverage and live-data availability remain dependent on provider uptime, API limits, geographic completeness, and configuration. This is a scope comparison, not a global-coverage or routing-accuracy benchmark.
-
-Before claiming operational superiority, benchmark route quality and performance against a defined dataset. For every data layer, expose provider, retrieval time, geographic coverage, cache age, confidence, and whether the value is observed or estimated. Never present OSM geometry as live congestion, a bounded AIS feed as global ship coverage, or schematic links as measured infrastructure.
 
