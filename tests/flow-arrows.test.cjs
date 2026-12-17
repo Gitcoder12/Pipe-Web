@@ -105,7 +105,7 @@ test("world-flow fallback renders a directional arrow for every schematic connec
  const markers=renderGeoView("world");
  assert.equal(markers.length,18);
  assert.ok(markers.every(item=>item.map));
- assert.ok(markers.every(item=>item.options.html.includes("<svg")));
+ assert.ok(markers.every(item=>item.options.icon.html.includes("<svg")));
 });
 
 test("selected geographic route renders an arrow in origin-to-destination order",()=>{
@@ -124,5 +124,5 @@ test("selected geographic route renders an arrow in origin-to-destination order"
  assert.equal(markers.length,1);
  assert.ok(Math.abs(markers[0].position[0]-17.05)<1e-9);
  assert.ok(Math.abs(markers[0].position[1]-78.05)<1e-9);
- assert.match(markers[0].options.html,/fill="#168b61"/);
+ assert.match(markers[0].options.icon.html,/fill="#168b61"/);
 });
