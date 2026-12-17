@@ -31,10 +31,10 @@
   function setMode(next){
     mode=next;
     const isMap=next==="map"||next==="world"||next==="strategy";
-    $("networkMap").hidden=isMap;$("geoMap").hidden=!isMap||next==="strategy";$("strategyPanel").hidden=next!=="strategy";$("worldControls").hidden=next!=="world";
+    $("networkMap").hidden=isMap;$("geoMap").hidden=!isMap||next==="strategy";$("strategyPanel").hidden=next!=="strategy";$("worldControls").hidden=next!=="world";$("mapLegend").hidden=next==="strategy";$("mapCaption").hidden=next==="strategy";
     document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===next));
     if(!isMap)return;
-    if(next==="strategy"){if(window.PipeWebStrategyMap)window.PipeWebStrategyMap.render();return;}
+    if(next==="strategy"){if(window.PipeWebStrategyMap)window.PipeWebStrategyMap.render();$("mapHint").textContent="Source points are mapped facilities · density circles count nearby records";return;}
     ensureMap();
     if(!map){$("mapHint").textContent="Leaflet map unavailable · check the network and reload";return;}
     if(next==="world")drawWorld();else drawMap();
