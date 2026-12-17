@@ -194,20 +194,43 @@
             <button class="view-btn active" data-view="schematic">Schematic</button>
             <button class="view-btn" data-view="map">2D Map</button>
             <button class="view-btn" data-view="world">World flows</button>
+            <button class="view-btn" data-view="strategy">Strategy map</button>
           </div>
           <div id="worldControls" class="world-controls" hidden>
             <label class="place-label"><span>GLOBAL FLOW LAYER</span><select id="worldFlowType"><option value="air">Air connectivity</option><option value="digital">Digital backbone</option><option value="maritime">Maritime corridors</option><option value="energy">Energy connections</option></select></label>
             <span id="worldDescription" class="import-status">Not yet implemented — verified global flow layers are not connected</span>
           </div>
-          <div class="map-legend">
+          <div id="mapLegend" class="map-legend">
             <span><i class="legend-line rank-fast"></i><span id="rankLegendOne">Fastest</span></span>
             <span><i class="legend-line rank-medium"></i><span id="rankLegendTwo">Medium</span></span>
             <span><i class="legend-line rank-slow"></i><span id="rankLegendThree">Slowest</span></span>
             <button id="animateBtn" class="small-btn">PAUSE FLOW</button>
           </div>
           <div id="geoMap" class="geo-view" hidden></div>
+          <section id="strategyPanel" class="strategy-panel" hidden aria-label="Local resource strategy map">
+            <div class="strategy-toolbar">
+              <div class="strategy-territory"><span class="strategy-eyebrow">YOUR REGION</span><strong id="strategyAreaName">Kukatpally · Hyderabad</strong><small id="strategyStatus" role="status">Ready to discover mapped resources</small></div>
+              <div class="strategy-actions"><button id="strategyLocate" type="button">⌖ My area</button><button id="strategyRefresh" type="button">↻ Scan</button></div>
+            </div>
+            <div class="strategy-filters" role="group" aria-label="Resource category">
+              <button class="active" data-resource="all" type="button">All</button><button data-resource="energy" type="button">Energy</button><button data-resource="water" type="button">Water</button><button data-resource="transport" type="button">Transport</button><button data-resource="industry" type="button">Industry</button><button data-resource="digital" type="button">Digital</button><button data-resource="forestry" type="button">Forests</button><button data-resource="minerals" type="button">Mines</button><button data-resource="agriculture" type="button">Farms</button>
+            </div>
+            <div id="strategyHud" class="strategy-hud" aria-live="polite">
+              <div class="strategy-resource-card" data-hud-category="energy"><span>ENERGY</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="water"><span>WATER</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="transport"><span>TRANSPORT</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="industry"><span>INDUSTRY</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="digital"><span>DIGITAL</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="forestry"><span>FORESTS</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="minerals"><span>MINES</span><strong>—</strong><small>Awaiting scan</small></div>
+              <div class="strategy-resource-card" data-hud-category="agriculture"><span>FARMS</span><strong>—</strong><small>Awaiting scan</small></div>
+            </div>
+            <div id="strategyReport" class="strategy-report">Territory report appears after a successful scan. Missing map records do not prove real-world scarcity.</div>
+            <div id="strategyMap" class="strategy-map" role="application" aria-label="Map of nearby resource locations"></div>
+            <div class="strategy-footer"><span id="strategyPointCount">0 source points</span><span id="strategyDensity">Density is derived from mapped points</span></div>
+          </section>
           <svg id="networkMap" viewBox="0 0 900 440" role="img" aria-label="Interactive network diagram showing origin, destination and optimized flow paths"></svg>
-          <div class="map-caption"><span>FIG. 01</span><span id="mapHint">Green = best · Yellow = medium · Red = slowest</span><span>PIPE-WEB / CARTOGRAPHY</span></div>
+          <div id="mapCaption" class="map-caption"><span>FIG. 01</span><span id="mapHint">Green = best · Yellow = medium · Red = slowest</span><span>PIPE-WEB / CARTOGRAPHY</span></div>
         </div>
       </div>
     </section>
@@ -250,7 +273,8 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="config.js"></script>
   <script src="src/osm/cache.js"></script>
-  <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script>
+  <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script>
+<script src="src/resources/strategy-map.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script>
 <script src="flow-explorer.js"></script>
 <script src="compute-flow.js"></script>
 <script src="military-data.js"></script>

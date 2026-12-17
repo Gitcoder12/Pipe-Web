@@ -434,3 +434,35 @@ body.legacy-route .legacy-workspace{display:block!important}
 .compute-tier.low{border-color:rgba(105,214,174,.35);color:#9cdbc2}
 .compute-empty{padding:22px;color:#9aa5a2}
 @media(max-width:680px){.compute-head{display:block}.compute-controls{align-items:stretch}.compute-controls label{width:100%}.compute-controls select{width:100%}.compute-tier-filters{margin-left:0;width:100%}.compute-tier-filters button{flex:1}.compute-summary{grid-template-columns:1fr}.compute-company{grid-template-columns:24px minmax(0,1fr)}.compute-tier{grid-column:2;justify-self:start}.compute-list-head{gap:10px;font-size:8px}}
+
+
+/* Minimal strategy-map resource discovery: game-like clarity, real-world provenance. */
+.strategy-panel{margin:12px 0 0;border:1px solid rgba(73,88,79,.35);background:#e8e6dc;color:#25342e;overflow:hidden}
+.strategy-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;background:#f0eee5;border-bottom:1px solid rgba(51,69,57,.16)}
+.strategy-territory{display:grid;gap:3px}.strategy-eyebrow{font:8px var(--mono);letter-spacing:.16em;color:#778174}
+.strategy-territory strong{font:19px var(--display);font-weight:500;color:#28392f}
+.strategy-territory small{font:10px var(--mono);color:#748076}
+.strategy-actions{display:flex;gap:7px}.strategy-actions button,.strategy-filters button{border:1px solid rgba(52,72,57,.25);background:#f8f7f0;color:#405447;padding:9px 12px;font:10px var(--mono);cursor:pointer}
+.strategy-actions button:hover,.strategy-filters button.active{background:#344f3e;color:#f4f1e7;border-color:#344f3e}
+.strategy-actions button:disabled{opacity:.5;cursor:wait}
+.strategy-filters{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;background:#e8e6dc;border-bottom:1px solid rgba(51,69,57,.14)}
+.strategy-filters button{padding:7px 11px;border-radius:2px;font-size:9px}
+.strategy-map{height:clamp(340px,52vh,560px);width:100%;background:#dfe5d9}
+.strategy-footer{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;background:#f0eee5;color:#6e786d;font:9px var(--mono);letter-spacing:.04em}
+.strategy-popup{display:grid;gap:5px;min-width:160px;color:#26362d}
+.strategy-popup strong{font:600 13px system-ui}.strategy-popup span,.strategy-popup small{font:9px var(--mono);color:#66766a}
+.strategy-popup a{font:11px system-ui;color:#365c47;text-decoration:none}
+.strategy-popup a:hover{text-decoration:underline}
+.strategy-map .leaflet-control-attribution{font-size:9px}
+@media(max-width:640px){.strategy-toolbar{align-items:flex-start}.strategy-actions{flex-direction:column}.strategy-actions button{padding:8px}.strategy-footer{flex-direction:column;gap:4px}.strategy-filters{gap:5px}.strategy-filters button{padding:7px 9px}}
+
+
+/* Strategy-game territory intelligence HUD: compact, legible, evidence-labelled. */
+.strategy-hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:rgba(51,69,57,.18);border-bottom:1px solid rgba(51,69,57,.14)}
+.strategy-resource-card{display:grid;gap:5px;min-width:0;padding:11px 12px;background:#f0eee5}
+.strategy-resource-card>span{font:8px var(--mono);letter-spacing:.12em;color:#718071}
+.strategy-resource-card strong{font:23px var(--display);font-weight:500;line-height:1;color:#304b3b}
+.strategy-resource-card small{font:9px var(--mono);line-height:1.35;color:#778174;white-space:normal}
+.strategy-resource-card.is-unmapped strong{color:#a17d57}
+.strategy-report{padding:10px 14px;background:#e2e2d7;border-bottom:1px solid rgba(51,69,57,.14);font:9px/1.6 var(--mono);color:#667368}
+@media(max-width:640px){.strategy-hud{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-resource-card{padding:9px}.strategy-resource-card strong{font-size:20px}.strategy-resource-card>span{font-size:7px}.strategy-resource-card small{font-size:8px}}

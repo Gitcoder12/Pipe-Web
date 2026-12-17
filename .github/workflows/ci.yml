@@ -31,6 +31,7 @@ jobs:
           node tests/flow-arrows.test.cjs
           node tests/platform-integrity.test.cjs
           node tests/path-worker.test.cjs
+          node tests/strategy-map.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
@@ -49,6 +50,8 @@ jobs:
           test -s src/osm/overpass.js
           test -s src/feeds/maritime.js
           test -s src/feeds/recorder.js
+          test -s src/resources/strategy-map.js
+          test -s tests/strategy-map.test.cjs
           test -s src/ui/landing.js
           test -s src/ui/flow-arrows.js
           grep -q 'src/ui/flow-arrows.js' index.html
@@ -65,6 +68,7 @@ jobs:
           grep -q 'href="styles.css' index.html
           grep -q 'src="app.js"' index.html
           grep -q 'src="geo-view.js"' index.html
+          grep -q 'src="src/resources/strategy-map.js"' index.html
           grep -q 'src="config.js"' index.html
           grep -q 'src="flow-explorer.js"' index.html
           grep -q 'src="world-engine.js"' index.html
