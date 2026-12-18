@@ -7,6 +7,7 @@ const landing=fs.readFileSync("src/ui/landing.js","utf8");
 const geo=fs.readFileSync("geo-view.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const readme=fs.readFileSync("README.md","utf8");
+const strategyGuide=fs.readFileSync("docs/STRATEGY_MAP.md","utf8");
 const worker=fs.readFileSync("workers/live-api.js","utf8");
 
 assert.match(config,/aircraftApi:\s*""/);
@@ -28,6 +29,10 @@ assert.match(landing,/illustrative route ribbons/);
 assert.match(landing,/no verified live geographic feed connected/);
 assert.match(html,/data-view="world"/);
 assert.doesNotMatch(html,/World flows · Not yet implemented/);
+assert.match(readme,/## Local strategy map and resource points/);
+assert.match(readme,/Density is a count of returned map records/);
+assert.match(strategyGuide,/# Strategy Map: Territory and Resource Intelligence/);
+assert.match(strategyGuide,/Browser geolocation is requested only after the user selects/);
 assert.match(readme,/Leaflet\.bezier/);
 assert.match(readme,/schematic\/illustrative/);
 assert.match(readme,/not live traffic/);
