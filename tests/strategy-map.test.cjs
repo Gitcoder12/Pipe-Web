@@ -82,12 +82,12 @@ assert.doesNotMatch(api.coverageSummary(completeStats), /five categories/);
 
 // Equal angular distances represent different ground distances at different latitudes.
 const equatorialSpread = api.densityCells([
-  { lat: 0, lon: -0.16 },
-  { lat: 0, lon: -0.148 }
+  { lat: 0, lon: -0.169 },
+  { lat: 0, lon: -0.157 }
 ]);
 const highLatitudeSpread = api.densityCells([
-  { lat: 60, lon: -0.16 },
-  { lat: 60, lon: -0.148 }
+  { lat: 60, lon: -0.169 },
+  { lat: 60, lon: -0.157 }
 ]);
 assert.equal(equatorialSpread.length, 0, "points over 1 km apart at the equator stay in separate cells");
 assert.equal(highLatitudeSpread.length, 1, "the same longitude span clusters when its ground distance is shorter");
