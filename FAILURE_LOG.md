@@ -38,3 +38,19 @@
 
 ## Scope note
 A green CI workflow does not certify product completeness, live data correctness, security, accessibility, performance, or deployment behavior. Track those as separate verified findings with reproducible evidence.
+
+
+
+### PIPE-FL-003 — Direction-arrow midpoint was wrong across the antimeridian
+
+- **Severity:** Medium — a global route crossing the ±180° longitude boundary could render its directional marker near longitude 0° instead of near the route.
+- **Status:** Investigating — code and regression test committed; exact-head CI is pending.
+- **Detected:** 2026-12-18
+- **Affected branch / commits:** `unified`; implementation `04344f6ed62ef523fa43e30b91cb968467e8ac0f`; regression test `9e1b955612db44b0d31ab82bdba2e4664c3dad07`.
+- **Expected behaviour:** Calculate bearing and midpoint along the shortest wrapped longitude delta.
+- **Observed behaviour:** The bearing calculation used the raw longitude difference and the marker midpoint used a simple arithmetic longitude average.
+- **Root cause:** Confirmed — longitude wrapping was not applied to segment geometry.
+- **Fix or mitigation:** Normalize the longitude delta to the shortest arc and wrap the midpoint back into the valid longitude range.
+- **Regression test:** Added an eastbound route from 179°E to 179°W; asserts an eastward bearing and a midpoint at ±180°.
+- **Verification:** Awaiting Pipe-Web checks on exact test commit `9e1b955612db44b0d31ab82bdba2e4664c3dad07`.
+- **Remaining release check:** Browser-level validation of live Overpass and map interaction remains separate from this geometry regression.
