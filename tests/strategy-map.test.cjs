@@ -80,4 +80,17 @@ const completeStats = stats.map(item => ({ ...item, count: 1 }));
 assert.match(api.coverageSummary(completeStats), /All eight categories/);
 assert.doesNotMatch(api.coverageSummary(completeStats), /five categories/);
 
+// Equal angular distances represent different ground distances at different latitudes.
+const equatorialSpread = api.densityCells([
+  { lat: 0, lon: -0.16 },
+  { lat: 0, lon: -0.148 }
+]);
+const highLatitudeSpread = api.densityCells([
+  { lat: 60, lon: -0.16 },
+  { lat: 60, lon: -0.148 }
+]);
+assert.equal(equatorialSpread.length, 0, "points over 1 km apart at the equator stay in separate cells");
+assert.equal(highLatitudeSpread.length, 1, "the same longitude span clusters when its ground distance is shorter");
+assert.equal(highLatitudeSpread[0].count, 2);
+
 console.log("strategy-map.test.cjs: all checks passed");
