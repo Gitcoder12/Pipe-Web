@@ -1,5 +1,7 @@
 # PipeWeb Gamma
 
+[Changelog](CHANGELOG.md) · [Gamma 1.0 scope](docs/GAMMA_SCOPE.md)
+
 **Global path and movement intelligence.** Explore connected networks, inspect geographic data, and compare candidate paths by time, distance, cost, or energy.
 
 ## 2D map and online geographic data
