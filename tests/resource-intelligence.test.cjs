@@ -15,9 +15,10 @@ test('normalizes coordinates and preserves source provenance', () => {
   assert.equal(point.capacity, null);
 });
 
-test('rejects missing provenance and invalid coordinates', () => {
+test('rejects missing provenance and invalid coordinates or capacity', () => {
   assert.throws(() => normalizeResource({ lat: 1, lon: 2 }), /provenance/);
   assert.throws(() => normalizeResource({ lat: 91, lon: 2, source: 'x' }), /latitude/);
+  assert.throws(() => normalizeResource({ lat: 1, lon: 2, source: 'x', capacity: -1 }), /capacity/);
 });
 
 test('separates point density from incomplete capacity observations', () => {
@@ -31,6 +32,15 @@ test('separates point density from incomplete capacity observations', () => {
   assert.equal(cells[0].capacityRecordCount, 1);
   assert.equal(cells[0].capacityComplete, false);
   assert.deepEqual(cells[0].sources, ['A', 'B']);
+});
+
+test('does not sum incompatible capacity units', () => {
+  const [cell] = aggregateGrid([
+    { lat: 0, lon: 0, source: 'A', capacity: 2, capacityUnit: 'MW' },
+    { lat: 0.1, lon: 0.1, source: 'B', capacity: 3, capacityUnit: 'GW' }
+  ], 1);
+  assert.equal(cell.knownCapacity, null);
+  assert.deepEqual(cell.capacityByUnit, { GW: 3, MW: 2 });
 });
 
 test('rejects invalid grid sizes', () => {
