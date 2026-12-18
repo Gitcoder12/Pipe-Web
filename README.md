@@ -48,6 +48,18 @@ Global hub-to-hub examples are rendered as animated Bézier ribbons using [Leafl
 
 A public dataset is not automatically live telemetry. PipeWeb Gamma labels source, coverage, date, and limitations rather than presenting estimates or schematic connections as observed movement.
 
+## Local strategy map and resource points
+
+The **Strategy map** view provides a compact, AoE-inspired way to explore mapped facilities and land-use records around a selected map center. It currently queries OpenStreetMap through the public Overpass API within a bounded 4 km radius.
+
+The map groups source-linked records into eight categories: energy, water, transport, industry, digital, forests, mines/quarries, and agriculture. The territory HUD reports mapped-point counts, approximate distance to the nearest mapped point, category coverage, and density clusters calculated from returned records. Select a point to inspect its OpenStreetMap source record.
+
+**Important data boundary:** these are mapped locations, not verified operating facilities, available resources, installed capacity, supply, demand, or live telemetry. Density is a count of returned map records—not resource quantity or economic value. A category with no returned records means no mapped sites were found in that bounded scan, not that the resource is absent.
+
+The default view uses a neutral demonstration area. Browser geolocation is requested only after the user selects **My area**. Provider responses may be incomplete, stale, delayed, or unavailable; errors are shown without substituting invented points.
+
+See [docs/STRATEGY_MAP.md](docs/STRATEGY_MAP.md) and [docs/GAMMA_SCOPE.md](docs/GAMMA_SCOPE.md) for implementation details and release gates.
+
 ## Route optimization
 
 The route planner supports:
