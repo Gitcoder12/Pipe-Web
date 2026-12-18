@@ -1,7 +1,7 @@
 # Pipe-Web Gamma 1.0 — Scope and Release Gates
 
 **Working branch:** `unified` (release candidate not cut)  
-**Verified baseline:** `c2260606861af1b9ae4fb3731ec142268e785d58`  
+**Latest verified unified commit:** `4f5df8af926b58fdf958ce024260795c7df37040`  
 **Status:** map MVP and source provenance are implemented; full browser and authoritative data gates remain open.
 
 ## What is implemented
@@ -25,10 +25,11 @@
 
 ## Latest verification
 
-- **Unified commit:** `c2260606861af1b9ae4fb3731ec142268e785d58`.
-- **Pipe-Web checks:** [50140850972](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50140850972) — success.
-- The Node checks cover resource classification, coordinate normalization, deduplication, density counts, source metadata, timestamp validation, and flow-arrow geometry/integration.
+- **Unified commit:** `4f5df8af926b58fdf958ce024260795c7df37040`.
+- **Pipe-Web checks:** [50211752547](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50211752547) — success.
+- Node checks cover resource classification, coordinate normalization, deduplication, density counts, source metadata, timestamp validation, strategy-map documentation boundaries, and flow-arrow geometry/integration.
 - The arrow integration tests execute the actual geo-view controller with mocked Leaflet; this is not a full visual browser test.
+- The strategy-map test verifies source-point classification, invalid-coordinate rejection, deduplication, provenance, neutral demo center, and point-count density semantics.
 
 ## Remaining Gamma release gates
 
