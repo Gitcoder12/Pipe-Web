@@ -18,22 +18,23 @@
 
 ## Current verified failure count
 - Open failures evidenced by the runs documented here: **0**
-- Closed historical failures: **1**
-
+- Closed historical failures: **2**
 
 ### PIPE-FL-002 — Strategy-map density fixture assertion failed
 - **Severity:** Medium — the resource-density regression test blocked the strategy-map CI workflow.
-- **Status:** Open for integration — the later PR-head workflow passes, but the fix has not yet been merged into `unified`.
+- **Status:** Closed — strategy-map integration merged into `unified`; exact unified-head CI passed.
 - **Detected:** 2026-12-17
 - **Original failing workflow:** [Pipe-Web checks #50013572628](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50013572628)
 - **Affected branch / commit:** `feat/aoe-resource-map` / `5b91177dd2b5cdd585e242f791fb27b04eb76300`
 - **Failing job / step:** `static-checks` / `Validate all JavaScript syntax` (the step executes the test suite).
 - **Failing assertion:** `density counts source points rather than claiming capacity` in `tests/strategy-map.test.cjs`.
 - **Observed result:** The density fixture did not satisfy its expected source-point count.
-- **Root cause:** Not conclusively isolated from the available workflow evidence. The subsequent PR head changes density binning from floor-based to rounded coordinate buckets, among other changes; do not attribute the fix solely to that change without a focused reproduction.
-- **Fix candidate:** [PR #28](https://github.com/Gitcoder12/Pipe-Web/pull/28), latest head `f31ab248cbff27796b7fe541d87ce5d414ab5616`.
-- **Verification:** [PR checks #50014695850](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50014695850) passed after the later changes. This verifies the current PR head, not the `unified` or `main` branch.
-- **Next action:** Review and merge the complete PR only after browser-level checks against live Overpass and map interaction; then verify the merged `unified` workflow and close this entry with its merge SHA.
+- **Root cause:** Not conclusively isolated from the available workflow evidence. Later changes altered density binning among other updates; do not attribute the fix to one change without a focused reproduction.
+- **Fix PR:** [PR #28](https://github.com/Gitcoder12/Pipe-Web/pull/28), merged head `8e4279ad86e33bcd95f2bbd83c23491dbcfd60a1`.
+- **Merge commit:** `45092d137eb3da0558907ad91a2f044e7e43fb43` into `unified`.
+- **Verification:** [PR checks #50014695850](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50014695850) passed; subsequent [unified checks #50141330044](https://github.com/Gitcoder12/Pipe-Web/actions/runs/50141330044) passed on exact unified head `6f013f6182daadf3c71348b399fc83c55d3cc110`, including `tests/strategy-map.test.cjs`.
+- **Remaining release check:** Browser-level validation against live Overpass and interactive map behavior remains part of Gamma 1.0 acceptance; this failure-log entry does not claim that browser check passed.
+- **Closed:** 2026-12-18
 
 ## Scope note
 A green CI workflow does not certify product completeness, live data correctness, security, accessibility, performance, or deployment behavior. Track those as separate verified findings with reproducible evidence.
