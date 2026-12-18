@@ -5,11 +5,14 @@ function arrowDescriptor(from,to){
   if(!Array.isArray(from)||!Array.isArray(to)||from.length<2||to.length<2)return null;
   const [lat1,lng1]=from.map(Number),[lat2,lng2]=to.map(Number);
   if(![lat1,lng1,lat2,lng2].every(Number.isFinite)||Math.abs(lat1)>90||Math.abs(lat2)>90||Math.abs(lng1)>180||Math.abs(lng2)>180)return null;
-  const radians=Math.PI/180,phi1=lat1*radians,phi2=lat2*radians,delta=(lng2-lng1)*radians;
+  const radians=Math.PI/180,phi1=lat1*radians,phi2=lat2*radians;
+  const deltaLng=((lng2-lng1+540)%360)-180;
+  const delta=deltaLng*radians;
   const y=Math.sin(delta)*Math.cos(phi2);
   const x=Math.cos(phi1)*Math.sin(phi2)-Math.sin(phi1)*Math.cos(phi2)*Math.cos(delta);
   const bearing=(Math.atan2(y,x)*180/Math.PI+360)%360;
-  return {position:[(lat1+lat2)/2,(lng1+lng2)/2],bearing};
+  const midpointLng=((lng1+deltaLng/2+540)%360)-180;
+  return {position:[(lat1+lat2)/2,midpointLng],bearing};
 }
 function arrowSvg(color="#d7a77b",bearing=0){
   const safe=/^#[0-9a-f]{3,8}$/i.test(color)?color:"#d7a77b";
