@@ -1,5 +1,5 @@
-/* Pure resource normalization and spatial aggregation.
- * Density is a count of observed records, never a proxy for capacity.
+/* Provenance-aware resource normalization and spatial aggregation.
+ * Density counts observations; it never implies physical capacity.
  */
 'use strict';
 
@@ -15,16 +15,18 @@ function normalizeResource(record) {
   if (!source) throw new TypeError('source provenance is required');
 
   const observedAt = record.observedAt || record.timestamp || null;
-  const capacity = Number.isFinite(Number(record.capacity)) && record.capacity !== null
-    ? Number(record.capacity) : null;
+  const rawCapacity = record.capacity;
+  const capacity = rawCapacity !== null && rawCapacity !== undefined && rawCapacity !== ''
+    ? Number(rawCapacity) : null;
+  if (capacity !== null && (!Number.isFinite(capacity) || capacity < 0)) {
+    throw new RangeError('capacity must be a finite non-negative number');
+  }
+  const capacityUnit = capacity === null ? null : String(record.capacityUnit || 'unspecified').trim();
 
   return Object.freeze({
     id: String(record.id ?? ''),
-    lat, lon, source, category,
-    name: String(record.name || ''),
-    observedAt,
-    capacity,
-    capacityUnit: capacity === null ? null : (record.capacityUnit || null),
+    lat, lon, source, category, name: String(record.name || ''),
+    observedAt, capacity, capacityUnit,
     properties: record.properties && typeof record.properties === 'object'
       ? { ...record.properties } : {}
   });
@@ -43,7 +45,7 @@ function aggregateGrid(records, cellSize = 1) {
     if (!cells.has(key)) {
       cells.set(key, {
         key, count: 0, categories: {}, sources: new Set(),
-        knownCapacity: 0, capacityRecordCount: 0, capacityUnits: new Set()
+        capacityByUnit: {}, capacityRecordCount: 0, capacityUnits: new Set()
       });
     }
     const cell = cells.get(key);
@@ -51,21 +53,27 @@ function aggregateGrid(records, cellSize = 1) {
     cell.categories[point.category] = (cell.categories[point.category] || 0) + 1;
     cell.sources.add(point.source);
     if (point.capacity !== null) {
-      cell.knownCapacity += point.capacity;
+      const unit = point.capacityUnit || 'unspecified';
+      cell.capacityByUnit[unit] = (cell.capacityByUnit[unit] || 0) + point.capacity;
       cell.capacityRecordCount += 1;
-      if (point.capacityUnit) cell.capacityUnits.add(point.capacityUnit);
+      cell.capacityUnits.add(unit);
     }
   }
-  return Array.from(cells.values()).map(cell => ({
-    key: cell.key,
-    count: cell.count,
-    categories: cell.categories,
-    sources: Array.from(cell.sources).sort(),
-    knownCapacity: cell.capacityRecordCount ? cell.knownCapacity : null,
-    capacityRecordCount: cell.capacityRecordCount,
-    capacityUnits: Array.from(cell.capacityUnits).sort(),
-    capacityComplete: cell.capacityRecordCount === cell.count
-  })).sort((a, b) => a.key.localeCompare(b.key));
+  return Array.from(cells.values()).map(cell => {
+    const units = Array.from(cell.capacityUnits).sort();
+    return {
+      key: cell.key,
+      count: cell.count,
+      categories: cell.categories,
+      sources: Array.from(cell.sources).sort(),
+      // A scalar is safe only when every reported capacity uses one unit.
+      knownCapacity: units.length === 1 ? cell.capacityByUnit[units[0]] : null,
+      capacityByUnit: cell.capacityByUnit,
+      capacityRecordCount: cell.capacityRecordCount,
+      capacityUnits: units,
+      capacityComplete: cell.capacityRecordCount === cell.count
+    };
+  }).sort((a, b) => a.key.localeCompare(b.key));
 }
 
 module.exports = { normalizeResource, aggregateGrid };
