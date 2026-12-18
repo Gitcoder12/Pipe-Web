@@ -126,3 +126,9 @@ test("selected geographic route renders an arrow in origin-to-destination order"
  assert.ok(Math.abs(markers[0].position[1]-78.05)<1e-9);
  assert.match(markers[0].options.icon.html,/fill="#168b61"/);
 });
+
+test("antimeridian route arrow uses the short eastbound arc and midpoint",()=>{
+ const arrow=arrowDescriptor([10,179],[10,-179]);
+ assert.ok(arrow.bearing>89&&arrow.bearing<91);
+ assert.equal(Math.abs(arrow.position[1]),180);
+});
