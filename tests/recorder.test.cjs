@@ -11,6 +11,16 @@ async function run() {
   await assert.rejects(window.PipeWebRecorder.record("train", {}), /Observation type/);
   await assert.rejects(window.PipeWebRecorder.record("ship", null), /Observation data/);
   await assert.rejects(
+    window.PipeWebRecorder.record("ship", { payload: "x".repeat(64 * 1024) }),
+    /exceeds the 65536-character storage limit/
+  );
+  const circular = {};
+  circular.self = circular;
+  await assert.rejects(
+    window.PipeWebRecorder.record("ship", circular),
+    /JSON-serializable/
+  );
+  await assert.rejects(
     window.PipeWebRecorder.record("ship", { mmsi: "123456789" }),
     /storage is unavailable/
   );
