@@ -35,4 +35,20 @@ assert.match(css, /pipeweb-flow-ribbon--digital/);
 assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 assert.doesNotMatch(ui, /1,247 ships|3,412 aircraft/);
 
+const routeTargets = {
+  "route-planner": "route-planner",
+  corridors: "intelligence",
+  bottlenecks: "intelligence",
+  sankey: "flowMap",
+  statistics: "flowMetrics",
+  "compute-flow": "compute-flow",
+  "military-data": "military-data",
+  "route-gaps": "route-gaps",
+};
+for (const [route, target] of Object.entries(routeTargets)) {
+  assert.ok(html.includes(`href="#/${route}"`), `Missing navigation link #/${route}`);
+  assert.ok(ui.includes(`"#/${route}":"${target}"`), `Missing route mapping #/${route}`);
+  assert.ok(html.includes(`id="${target}"`), `Missing route destination #${target}`);
+}
+
 console.log("Landing tests passed: 2D map, six ribbon modes, reduced motion, OSM geometry and honest source boundaries.");
