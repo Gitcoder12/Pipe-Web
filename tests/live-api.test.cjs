@@ -8,10 +8,11 @@ const source = fs.readFileSync("workers/live-api.js", "utf8").replace(
   "const worker = {"
 ) + "\nglobalThis.__worker = worker;";
 
-function loadWorker(upstreamFetch) {
+function loadWorker(upstreamFetch, cacheOverrides = {}) {
   const cache = {
     async match() { return null; },
-    async put() { return true; }
+    async put() { return true; },
+    ...cacheOverrides
   };
   const context = {
     Request,
@@ -27,6 +28,7 @@ function loadWorker(upstreamFetch) {
     TextDecoder,
     Uint8Array,
     ReadableStream,
+    Promise,
     fetch: upstreamFetch,
     caches: { default: cache }
   };
@@ -53,6 +55,33 @@ async function run() {
   assert.equal(liveBody.status, "LIVE");
   assert.equal(liveBody.count, 1);
 
+  const cacheReadFailure = loadWorker(
+    async () => new Response(JSON.stringify(payload), { status: 200 }),
+    { async match() { throw new Error("cache unavailable"); } }
+  );
+  const cacheFallback = await cacheReadFailure.worker.fetch(
+    new Request("https://worker.example/api/aircraft"),
+    {},
+    cacheReadFailure.context
+  );
+  assert.equal(cacheFallback.status, 200);
+  assert.equal(cacheFallback.headers.get("x-pipeweb-cache"), "MISS");
+  assert.equal((await cacheFallback.json()).status, "LIVE");
+
+  const cacheWriteFailure = loadWorker(
+    async () => new Response(JSON.stringify(payload), { status: 200 }),
+    {
+      async put() { throw new Error("cache write unavailable"); }
+    }
+  );
+  const cacheWriteFallback = await cacheWriteFailure.worker.fetch(
+    new Request("https://worker.example/api/aircraft"),
+    {},
+    cacheWriteFailure.context
+  );
+  assert.equal(cacheWriteFallback.status, 200);
+  assert.equal((await cacheWriteFallback.json()).status, "LIVE");
+
   const tooLarge = loadWorker(async () => new Response(
     new ReadableStream({
       start(controller) {
@@ -71,7 +100,7 @@ async function run() {
   assert.equal(rejected.status, 502);
   assert.equal(rejectedBody.status, "OFFLINE");
   assert.match(rejectedBody.detail, /8 MiB size limit/);
-  console.log("Live API tests passed: valid feed and bounded upstream body.");
+  console.log("Live API tests passed: valid feed, cache failures, and bounded upstream body.");
 }
 
 run().catch(error => {
