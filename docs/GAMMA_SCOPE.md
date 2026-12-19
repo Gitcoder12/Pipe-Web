@@ -8,6 +8,7 @@
 
 - A minimalist 2D Leaflet map with a neutral London demo center; browser geolocation is requested only after the user selects **My area**.
 - A bounded 4 km OpenStreetMap Overpass query, viewport/zoom gating, abort of superseded requests, and explicit loading/error/empty states.
+- Local density clusters use approximately 1 km ground-distance grid cells with latitude-adjusted longitude width; they count mapped points only and are not a capacity or output heatmap.
 - Eight resource categories: energy, water, transport, industry, digital, forestry, minerals, and agriculture.
 - Source points with OpenStreetMap element links, ODbL-1.0 license, retrieval timestamps, and explicit `operationalStatus: unknown`, `capacity: null`, and `actualFlow: null`.
 - Local density clusters count mapped points only; they do not imply capacity, production, utilization, or demand.

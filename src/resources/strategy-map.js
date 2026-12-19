@@ -117,9 +117,24 @@ out center tags 200;`;
   }
 
   function densityCells(records) {
+    // Use approximately 1 km ground-distance cells. Fixed degree bins shrink
+    // east-west with latitude and make high-latitude clusters look denser.
+    const cellSizeMeters = 1000;
+    const metersPerLatitudeDegree = 111320;
     const cells = new Map();
     records.forEach(point => {
-      const key = Math.round(point.lat * 100) + ":" + Math.round(point.lon * 100);
+      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon) ||
+          point.lat < -90 || point.lat > 90 || point.lon < -180 || point.lon > 180) return;
+      const row = Math.floor((point.lat + 90) * metersPerLatitudeDegree / cellSizeMeters);
+      const rowCenterLatitude =
+        ((row + 0.5) * cellSizeMeters / metersPerLatitudeDegree) - 90;
+      const longitudeScale = Math.max(
+        Math.cos(rowCenterLatitude * Math.PI / 180), 0.01
+      );
+      const cellWidthDegrees =
+        cellSizeMeters / (metersPerLatitudeDegree * longitudeScale);
+      const column = Math.floor((point.lon + 180) / cellWidthDegrees);
+      const key = row + ":" + column;
       const cell = cells.get(key) || { lat: 0, lon: 0, count: 0 };
       cell.lat += point.lat; cell.lon += point.lon; cell.count += 1;
       cells.set(key, cell);

@@ -52,9 +52,9 @@ assert.equal(timestamped[0].license, "ODbL-1.0");
 assert.throws(() => api.withRetrievalMetadata(normalized, "not-a-date"), /valid ISO-compatible timestamp/);
 
 const cells = api.densityCells([
-  { lat: 17.490, lon: 78.390 },
-  { lat: 17.491, lon: 78.391 },
-  { lat: 17.492, lon: 78.392 },
+  { lat: 17.4900, lon: 78.3900 },
+  { lat: 17.4901, lon: 78.3901 },
+  { lat: 17.4902, lon: 78.3902 },
   { lat: 17.510, lon: 78.410 }
 ]);
 assert.equal(cells.length, 1, "only cells with multiple source points are density clusters");
@@ -79,5 +79,18 @@ assert.match(api.coverageSummary(stats), /Unmapped in this scan: water/);
 const completeStats = stats.map(item => ({ ...item, count: 1 }));
 assert.match(api.coverageSummary(completeStats), /All eight categories/);
 assert.doesNotMatch(api.coverageSummary(completeStats), /five categories/);
+
+// Equal angular distances represent different ground distances at different latitudes.
+const equatorialSpread = api.densityCells([
+  { lat: 0, lon: -0.169 },
+  { lat: 0, lon: -0.157 }
+]);
+const highLatitudeSpread = api.densityCells([
+  { lat: 60, lon: -0.169 },
+  { lat: 60, lon: -0.157 }
+]);
+assert.equal(equatorialSpread.length, 0, "points over 1 km apart at the equator stay in separate cells");
+assert.equal(highLatitudeSpread.length, 1, "the same longitude span clusters when its ground distance is shorter");
+assert.equal(highLatitudeSpread[0].count, 2);
 
 console.log("strategy-map.test.cjs: all checks passed");
