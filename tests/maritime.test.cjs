@@ -27,6 +27,22 @@ assert.equal(ship.name,"TEST VESSEL");
 assert.equal(ship.sog,12.4);
 assert.equal(ship.cog,91.2);
 assert.equal(ship.lat,12.5);
+// Missing, blank, and out-of-range coordinates must never become valid 0/0 positions.
+for (const [mmsi, latitude, longitude] of [
+  [987654321, null, 12],
+  [987654322, "", 12],
+  [987654323, "   ", 12],
+  [987654324, "not-a-number", 12],
+  [987654325, 91, 12],
+  [987654326, 12, 181]
+]) {
+  ws.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:mmsi,latitude,longitude},Message:{PositionReport:{}}})});
+}
+assert.equal(feed.ships.size,1,"invalid coordinates must be ignored");
+// Missing telemetry is unknown, not a measured speed/course of zero.
+ws.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:123456789,latitude:12.6,longitude:77.3},Message:{PositionReport:{Sog:null,Cog:""}}})});
+assert.equal(feed.ships.get("123456789").sog,null);
+assert.equal(feed.ships.get("123456789").cog,null);
 ws.onmessage({data:JSON.stringify({MessageType:"ShipStaticData",MetaData:{MMSI:123456789}})});
 assert.equal(feed.ships.size,1,"non-position reports must be ignored");
 feed.disconnect();
