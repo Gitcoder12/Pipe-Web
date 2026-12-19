@@ -52,9 +52,9 @@ assert.equal(timestamped[0].license, "ODbL-1.0");
 assert.throws(() => api.withRetrievalMetadata(normalized, "not-a-date"), /valid ISO-compatible timestamp/);
 
 const cells = api.densityCells([
-  { lat: 17.490, lon: 78.390 },
-  { lat: 17.491, lon: 78.391 },
-  { lat: 17.492, lon: 78.392 },
+  { lat: 17.4900, lon: 78.3900 },
+  { lat: 17.4901, lon: 78.3901 },
+  { lat: 17.4902, lon: 78.3902 },
   { lat: 17.510, lon: 78.410 }
 ]);
 assert.equal(cells.length, 1, "only cells with multiple source points are density clusters");
