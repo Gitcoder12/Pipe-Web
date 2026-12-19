@@ -40,6 +40,7 @@ jobs:
           node tests/landing.test.cjs
           node tests/platform-integrity.test.cjs
           node tests/path-worker.test.cjs
+          node tests/live-api.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
