@@ -9,6 +9,43 @@
  */
 const OPENSKY_URL = "https://opensky-network.org/api/states/all";
 const CACHE_SECONDS = 15 * 60;
+const MAX_UPSTREAM_BYTES = 8 * 1024 * 1024;
+
+async function readJsonLimited(response) {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_UPSTREAM_BYTES) {
+    throw new Error("Upstream response exceeds the 8 MiB size limit.");
+  }
+  if (!response.body) {
+    throw new Error("Upstream response body is empty.");
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_UPSTREAM_BYTES) {
+        await reader.cancel();
+        throw new Error("Upstream response exceeds the 8 MiB size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
 
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -62,7 +99,7 @@ export default {
         }, upstream.status === 429 ? 503 : upstream.status);
       }
 
-      const payload = await upstream.json();
+      const payload = await readJsonLimited(upstream);
       const states = Array.isArray(payload.states) ? payload.states : [];
       const aircraft = states.flatMap((s) => {
         const longitude = s[5], latitude = s[6];
