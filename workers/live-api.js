@@ -76,9 +76,17 @@ export default {
       return json({ error: "Not found" }, 404);
     }
 
-    const cache = caches.default;
-    const cacheKey = new Request(new URL("/__pipeweb_cache/aircraft", url.origin));
-    const cached = await cache.match(cacheKey);
+    let cache = null;
+    let cacheKey = null;
+    let cached = null;
+    try {
+      cache = caches.default;
+      cacheKey = new Request(new URL("/__pipeweb_cache/aircraft", url.origin));
+      cached = await cache.match(cacheKey);
+    } catch {
+      // Cache is an optimization; an unavailable cache must not block live data.
+      cache = null;
+    }
     if (cached) {
       const headers = new Headers(cached.headers);
       headers.set("x-pipeweb-cache", "HIT");
@@ -136,7 +144,14 @@ export default {
         headers: response.headers
       });
       stored.headers.set("cache-control", `public, max-age=${CACHE_SECONDS}`);
-      ctx.waitUntil(cache.put(cacheKey, stored));
+      if (cache && cacheKey) {
+        try {
+          const cacheWrite = cache.put(cacheKey, stored);
+          ctx.waitUntil(Promise.resolve(cacheWrite).catch(() => {}));
+        } catch {
+          // A cache write failure must not turn a valid upstream response into an error.
+        }
+      }
       const headers = new Headers(response.headers);
       headers.set("x-pipeweb-cache", "MISS");
       return new Response(response.body, { status: response.status, headers });
