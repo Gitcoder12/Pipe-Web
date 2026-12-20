@@ -51,3 +51,14 @@ assert.equal(feed.ships.has("987654321"), false);
 activeSocket.onopen();
 assert.equal(feed.status, "LIVE");
 feed.disconnect();
+
+
+// Empty provider strings are missing values, not valid zero coordinates.
+feed.connect([[0, 0], [1, 1]]);
+const coordinateSocket = FakeWebSocket.last;
+coordinateSocket.onopen();
+coordinateSocket.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:111111111,latitude:"",longitude:"77.2"},Message:{PositionReport:{}}})});
+coordinateSocket.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:222222222,latitude:"12.5",longitude:"   "},Message:{PositionReport:{}}})});
+assert.equal(feed.ships.has("111111111"), false);
+assert.equal(feed.ships.has("222222222"), false);
+feed.disconnect();
