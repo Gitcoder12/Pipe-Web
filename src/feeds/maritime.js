@@ -3,7 +3,7 @@
   "use strict";
   const URL = "wss://stream.openseafeed.com/v1/stream";
   const DEFAULT_BBOX = [[54, -5], [72, 32]];
-  const FLUSH_MS = 5000, STALE_MS = 15 * 60 * 1000, MAX_RECONNECT_MS = 30000;
+  const FLUSH_MS = 5000, STALE_MS = 15 * 60 * 1000, MAX_RECONNECT_MS = 30000, MAX_SHIPS = 5000;
   function finiteNumber(value) {
     if (typeof value === "number") return Number.isFinite(value) ? value : null;
     if (typeof value !== "string" || value.trim() === "") return null;
