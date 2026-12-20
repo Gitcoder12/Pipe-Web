@@ -62,3 +62,19 @@ coordinateSocket.onmessage({data:JSON.stringify({MessageType:"PositionReport",Me
 assert.equal(feed.ships.has("111111111"), false);
 assert.equal(feed.ships.has("222222222"), false);
 feed.disconnect();
+
+// Keep untrusted live-feed growth bounded when providers send many unique MMSIs.
+feed.connect([[0, 0], [1, 1]]);
+const boundedSocket = FakeWebSocket.last;
+boundedSocket.onopen();
+for (let index = 0; index < 5001; index += 1) {
+  boundedSocket.onmessage({data:JSON.stringify({
+    MessageType:"PositionReport",
+    MetaData:{MMSI:String(300000000 + index),latitude:1,longitude:1},
+    Message:{PositionReport:{}}
+  })});
+}
+assert.equal(feed.ships.size, 5000, "the in-memory vessel cache must stay bounded");
+assert.equal(feed.ships.has("300000000"), false, "oldest vessel is evicted first");
+assert.equal(feed.ships.has("300005000"), true, "newest vessel is retained");
+feed.disconnect();
