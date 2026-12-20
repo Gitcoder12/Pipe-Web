@@ -5,6 +5,7 @@
   const DATABASE_VERSION = 1;
   const STORE_NAME = "observations";
   const VALID_TYPES = new Set(["ship", "air"]);
+  const MAX_RECORD_CHARS = 64 * 1024;
   let databasePromise = null;
 
   function openDatabase() {
@@ -39,11 +40,24 @@
   async function record(type, data) {
     if (!VALID_TYPES.has(type)) throw new TypeError('Observation type must be "ship" or "air".');
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError("Observation data must be an object.");
+    let serialized;
+    try {
+      serialized = JSON.stringify(data);
+    } catch (_) {
+      throw new TypeError("Observation data must be JSON-serializable.");
+    }
+    if (typeof serialized !== "string") {
+      throw new TypeError("Observation data must be JSON-serializable.");
+    }
+    if (serialized.length > MAX_RECORD_CHARS) {
+      throw new RangeError(`Observation data exceeds the ${MAX_RECORD_CHARS}-character storage limit.`);
+    }
+    const snapshot = JSON.parse(serialized);
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
       try {
         const transaction = db.transaction(STORE_NAME, "readwrite");
-        transaction.objectStore(STORE_NAME).add({ ts: Date.now(), type, data: structuredCloneSafe(data) });
+        transaction.objectStore(STORE_NAME).add({ ts: Date.now(), type, data: snapshot });
         transaction.oncomplete = () => resolve(true);
         transaction.onerror = () => reject(transaction.error || new Error("Could not save observation."));
         transaction.onabort = () => reject(transaction.error || new Error("Observation save was aborted."));
@@ -53,9 +67,6 @@
     });
   }
 
-  function structuredCloneSafe(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
 
   window.PipeWebRecorder = { record };
 })();
