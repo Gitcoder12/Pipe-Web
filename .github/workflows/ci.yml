@@ -33,6 +33,7 @@ jobs:
           node --check src/feeds/maritime.js
           node --check src/feeds/recorder.js
           node --check src/ui/landing.js
+          node --check src/routing/disruption.js
           node --check src/project-recall.mjs
           node --check src/project-recall-page.mjs
           node --check workers/live-api.js
@@ -44,6 +45,7 @@ jobs:
           node tests/platform-integrity.test.cjs
           node tests/path-worker.test.cjs
           node tests/live-api.test.cjs
+          node tests/disruption.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
