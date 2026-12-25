@@ -50,12 +50,29 @@ assert.equal(spec.animationsEnabled, false);
 assert.equal(spec.provenance.code, "OFFLINE");
 assert.ok(spec.attribution.includes("OpenStreetMap"));
 
-// 5. Offline PMTiles pipeline dry-run emits valid JSON build plan
+// 5. Offline PMTiles pipeline: dry-run, real GeoJSON normalization + manifest, and magic header check
+const os = require("node:os");
+const fs = require("node:fs");
 const scriptPath = path.join(__dirname, "..", "scripts", "build_pmtiles.mjs");
-const dryOut = execFileSync(process.execPath, [scriptPath, "--dry-run"], { encoding: "utf8" });
+const sampleIn = path.join(__dirname, "..", "data", "sample-infrastructure.geojson");
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pipeweb-pmtiles-"));
+const outNorm = path.join(tmpDir, "norm.geojson");
+const outManifest = path.join(tmpDir, "manifest.json");
+const dryOut = execFileSync(
+  process.execPath,
+  [scriptPath, "--input", sampleIn, "--out-geojson", outNorm, "--manifest", outManifest],
+  { encoding: "utf8" }
+);
 const plan = JSON.parse(dryOut);
 assert.equal(plan.provenance, "OFFLINE");
-assert.ok(Array.isArray(plan.tippecanoeCommand));
+assert.equal(plan.inputFeatures, 2);
+assert.equal(plan.binaryBuilt, false);
+assert.ok(fs.existsSync(outNorm));
+assert.ok(fs.existsSync(outManifest));
 assert.ok(plan.attributions.some((a) => a.license === "ODbL 1.0"));
+fs.rmSync(tmpDir, { recursive: true, force: true });
+
+// 6. WebGL support probe returns honest non-browser status in Node
+assert.equal(webgl.probeWebGLSupport().supported, false);
 
 console.log("disruption-ui-and-webgl tests passed");

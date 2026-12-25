@@ -74,9 +74,44 @@
     };
   }
 
+  function probeWebGLSupport() {
+    if (typeof document === "undefined") {
+      return { supported: false, reason: "non-browser runtime" };
+    }
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+      return gl
+        ? { supported: true, reason: "webgl-context-available" }
+        : { supported: false, reason: "webgl-context-unavailable" };
+    } catch (_err) {
+      return { supported: false, reason: "webgl-probe-error" };
+    }
+  }
+
+  function mountWebGLStatusBadge(elementId = "webglStatusNote", pmtilesUrl = "") {
+    if (typeof document === "undefined") return null;
+    const el = document.getElementById(elementId);
+    if (!el) return null;
+    const probe = probeWebGLSupport();
+    const hasArchive = typeof pmtilesUrl === "string" && pmtilesUrl.trim().length > 0;
+    const badge = resolveProvenanceBadge({
+      isDemo: !hasArchive,
+      isStaticArchive: hasArchive,
+    });
+    el.textContent = hasArchive && probe.supported
+      ? `RENDERER: WebGL (${badge.code}) · PMTiles configured`
+      : `RENDERER: 2D Leaflet fallback (${badge.code}) · ${
+          hasArchive ? "WebGL unavailable" : "No .pmtiles archive configured"
+        }`;
+    return { probe, badge, hasArchive };
+  }
+
   return {
     PROVENANCE_STATES,
     resolveProvenanceBadge,
     createWebGLLayerSpec,
+    probeWebGLSupport,
+    mountWebGLStatusBadge,
   };
 });

@@ -175,6 +175,9 @@
     destEl.addEventListener("change", render);
     objEl.addEventListener("change", render);
     render();
+    if (root && root.PipeWebWebGL && typeof root.PipeWebWebGL.mountWebGLStatusBadge === "function") {
+      root.PipeWebWebGL.mountWebGLStatusBadge("webglStatusNote", "");
+    }
     return true;
   }
 

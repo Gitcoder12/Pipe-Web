@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Suez Maritime Corridor (Illustrative Sample)",
+        "mode": "sea",
+        "license": "ODbL 1.0"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [32.55, 29.96],
+          [32.31, 31.26]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Strait of Malacca Corridor (Illustrative Sample)",
+        "mode": "sea",
+        "license": "ODbL 1.0"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [100.32, 5.41],
+          [103.85, 1.29]
+        ]
+      }
+    }
+  ]
+}
