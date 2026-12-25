@@ -37,6 +37,7 @@ jobs:
           node --check src/ui/disruption-panel.js
           node --check src/map/webgl-layer.js
           node --check scripts/build_pmtiles.mjs
+          node --check scripts/benchmark_scale.mjs
           node --check src/project-recall.mjs
           node --check src/project-recall-page.mjs
           node --check workers/live-api.js
@@ -50,6 +51,7 @@ jobs:
           node tests/live-api.test.cjs
           node tests/disruption.test.cjs
           node tests/disruption-ui-and-webgl.test.cjs
+          node tests/chaos-fuzz.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js

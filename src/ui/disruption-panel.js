@@ -109,6 +109,15 @@
     return `${sign}${deltaObj.percent}% (${sign}${deltaObj.absolute})`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function mountDisruptionPanel() {
     if (typeof document === "undefined") return false;
     const container = document.getElementById("disruption-lab");
@@ -131,24 +140,24 @@
         blockedChokepoints,
       });
       const sim = res.simulation;
-      const baseRoute = sim.baseline ? sim.baseline.nodes.join(" → ") : "Unavailable";
-      const nextRoute = sim.rerouted ? sim.rerouted.nodes.join(" → ") : "Disconnected";
+      const baseRoute = sim.baseline ? sim.baseline.nodes.map(escapeHtml).join(" → ") : "Unavailable";
+      const nextRoute = sim.rerouted ? sim.rerouted.nodes.map(escapeHtml).join(" → ") : "Disconnected";
 
       const paretoRows = res.pareto
         .map(
           (r) =>
-            `<li><strong>${r.objective.toUpperCase()}</strong>: ${r.nodes.join(" → ")} ` +
-            `(time ${r.metrics.time}d · dist ${r.metrics.distance}km · cost $${r.metrics.cost} · energy ${r.metrics.energy})</li>`
+            `<li><strong>${escapeHtml(r.objective.toUpperCase())}</strong>: ${r.nodes.map(escapeHtml).join(" → ")} ` +
+            `(time ${escapeHtml(r.metrics.time)}d · dist ${escapeHtml(r.metrics.distance)}km · cost $${escapeHtml(r.metrics.cost)} · energy ${escapeHtml(r.metrics.energy)})</li>`
         )
         .join("");
 
       outEl.innerHTML = `
         <div class="disruption-summary">
-          <div><span>STATUS</span><strong>${sim.status.toUpperCase()}</strong></div>
-          <div><span>TIME DELTA</span><strong>${sim.delta ? formatDelta(sim.delta.time) : "DISCONNECTED"}</strong></div>
-          <div><span>COST DELTA</span><strong>${sim.delta ? formatDelta(sim.delta.cost) : "DISCONNECTED"}</strong></div>
-          <div><span>DISTANCE DELTA</span><strong>${sim.delta ? formatDelta(sim.delta.distance) : "DISCONNECTED"}</strong></div>
-          <div><span>ENERGY DELTA</span><strong>${sim.delta ? formatDelta(sim.delta.energy) : "DISCONNECTED"}</strong></div>
+          <div><span>STATUS</span><strong>${escapeHtml(sim.status.toUpperCase())}</strong></div>
+          <div><span>TIME DELTA</span><strong>${sim.delta ? escapeHtml(formatDelta(sim.delta.time)) : "DISCONNECTED"}</strong></div>
+          <div><span>COST DELTA</span><strong>${sim.delta ? escapeHtml(formatDelta(sim.delta.cost)) : "DISCONNECTED"}</strong></div>
+          <div><span>DISTANCE DELTA</span><strong>${sim.delta ? escapeHtml(formatDelta(sim.delta.distance)) : "DISCONNECTED"}</strong></div>
+          <div><span>ENERGY DELTA</span><strong>${sim.delta ? escapeHtml(formatDelta(sim.delta.energy)) : "DISCONNECTED"}</strong></div>
         </div>
         <p class="disruption-path"><strong>Baseline:</strong> ${baseRoute}</p>
         <p class="disruption-path"><strong>Rerouted:</strong> ${nextRoute}</p>
@@ -156,7 +165,7 @@
           <strong>Pareto Frontier (${res.pareto.length} non-dominated route${res.pareto.length === 1 ? "" : "s"}):</strong>
           <ul>${paretoRows || "<li>No viable route under selected chokepoint closures.</li>"}</ul>
         </div>
-        <small class="disruption-provenance">PROVENANCE: ${res.provenance.status} — ${res.provenance.source}</small>
+        <small class="disruption-provenance">PROVENANCE: ${escapeHtml(res.provenance.status)} — ${escapeHtml(res.provenance.source)}</small>
       `;
     }
 
@@ -166,6 +175,9 @@
     destEl.addEventListener("change", render);
     objEl.addEventListener("change", render);
     render();
+    if (root && root.PipeWebWebGL && typeof root.PipeWebWebGL.mountWebGLStatusBadge === "function") {
+      root.PipeWebWebGL.mountWebGLStatusBadge("webglStatusNote", "");
+    }
     return true;
   }
 
@@ -174,6 +186,7 @@
     CHOKEPOINTS,
     runChokepointScenario,
     formatDelta,
+    escapeHtml,
     mountDisruptionPanel,
   };
 });
