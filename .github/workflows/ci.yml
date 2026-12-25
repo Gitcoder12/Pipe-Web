@@ -34,6 +34,9 @@ jobs:
           node --check src/feeds/recorder.js
           node --check src/ui/landing.js
           node --check src/routing/disruption.js
+          node --check src/ui/disruption-panel.js
+          node --check src/map/webgl-layer.js
+          node --check scripts/build_pmtiles.mjs
           node --check src/project-recall.mjs
           node --check src/project-recall-page.mjs
           node --check workers/live-api.js
@@ -46,6 +49,7 @@ jobs:
           node tests/path-worker.test.cjs
           node tests/live-api.test.cjs
           node tests/disruption.test.cjs
+          node tests/disruption-ui-and-webgl.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
@@ -69,6 +73,10 @@ jobs:
           test -s src/feeds/maritime.js
           test -s src/feeds/recorder.js
           test -s src/ui/landing.js
+          test -s src/ui/disruption-panel.js
+          test -s src/map/webgl-layer.js
+          test -s disruption-panel.css
+          test -s scripts/build_pmtiles.mjs
           test -s workers/live-api.js
           test -s tests/platform-integrity.test.cjs
           grep -q 'href="coverage-gaps.css' index.html
@@ -82,3 +90,5 @@ jobs:
           grep -q 'src="geo-view.js"' index.html
           grep -q 'src="config.js"' index.html
           grep -q 'href="projects.html"' index.html
+          grep -q 'src="src/ui/disruption-panel.js"' index.html
+          grep -q 'href="disruption-panel.css"' index.html
