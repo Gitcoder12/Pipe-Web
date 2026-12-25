@@ -56,8 +56,15 @@ Run the automated Node verification suite:
 ```bash
 node tests/disruption.test.cjs
 node tests/disruption-ui-and-webgl.test.cjs
-node scripts/build_pmtiles.mjs --dry-run
+node tests/chaos-fuzz.test.cjs
+node scripts/build_pmtiles.mjs --input data/sample-infrastructure.geojson --out-geojson dist/norm.geojson --manifest dist/manifest.json
 ```
+
+## External Hosting & Binary PMTiles Dependencies
+
+- **Generating binary `.pmtiles` archives:** `scripts/build_pmtiles.mjs --input <geojson> --output dist/pipeweb.pmtiles --execute` invokes external [`tippecanoe`](https://github.com/felt/tippecanoe) (`v2.17+`, not bundled with Node.js) and verifies the resulting `PMTiles\x03` header. If `tippecanoe` is not installed on the build host, the script writes the normalized GeoJSON and SHA-256 manifest and fails closed without fabricating an archive.
+- **Hosting binary archives:** Multi-megabyte `.pmtiles` archives require HTTP range-request static hosting (e.g., Cloudflare R2, S3 + CloudFront, or a dedicated CDN) and are intentionally not committed to this GitHub Pages repository.
+- **Honest UI fallback:** When no `.pmtiles` URL is configured, `#webglStatusNote` explicitly displays `RENDERER: 2D Leaflet fallback (DEMO) · No .pmtiles archive configured`.
 
 ## Documentation & License
 
