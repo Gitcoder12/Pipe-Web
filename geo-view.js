@@ -28,23 +28,41 @@
     ribbonRenderer=typeof L.svg==="function"?L.svg({padding:.5}).addTo(map):null;
   }
   function safeText(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+  function setEmptyState(show){const el=$("geoEmptyState");if(el)el.hidden=!show;}
+  function restoreNetworkMeta(){
+    const s=state();if(!s||!s.network)return;
+    if($("networkName"))$("networkName").textContent=s.network.name;
+    if($("nodeCount"))$("nodeCount").textContent=s.network.nodes.length+" NODES · "+s.network.edges.length+" LINKS";
+  }
   function setMode(next){
     mode=next;
     const isMap=next==="map"||next==="world";
     $("networkMap").hidden=isMap;$("geoMap").hidden=!isMap;$("worldControls").hidden=next!=="world";
+    const legend=$("mapLegend")||document.querySelector(".map-legend");
+    if(legend)legend.hidden=next==="world";
+    const animateBtn=$("animateBtn");
+    if(animateBtn)animateBtn.hidden=next!=="schematic";
     document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===next));
-    if(!isMap)return;
+    if(next!=="world")restoreNetworkMeta();
+    if(!isMap){
+      setEmptyState(false);
+      if($("mapHint"))$("mapHint").textContent="Green = best · Yellow = medium · Red = slowest";
+      return;
+    }
     ensureMap();
-    if(!map){$("mapHint").textContent="Leaflet map unavailable · check the network and reload";return;}
-    if(next==="world")drawWorld();else drawMap();
+    if(!map){setEmptyState(false);$("mapHint").textContent="Leaflet map unavailable · check the network and reload";return;}
+    if(next==="world"){setEmptyState(false);drawWorld();}else drawMap();
     setTimeout(()=>map&&map.invalidateSize(),80);
   }
   function drawMap(){
     const s=state();if(!s||!map)return;clearMapLayers();
     if(!s.network.nodes.every(n=>Number.isFinite(n[4])&&Number.isFinite(n[5]))){
+      setEmptyState(true);
       $("mapHint").textContent="Import geographic GeoJSON/GPX or load OpenStreetMap roads to plot this route.";
+      map.setView([22,15],2);
       return;
     }
+    setEmptyState(false);
     $("mapHint").textContent="Mapped network geometry · route alternatives";
     const nodes=Object.fromEntries(s.network.nodes.map(n=>[n[0],{raw:n,...nodeCoords(n)}]));
     s.network.edges.forEach(e=>{
@@ -70,22 +88,36 @@
     if(mapLayers.length){const bounds=L.featureGroup(mapLayers).getBounds();if(bounds.isValid())map.fitBounds(bounds.pad(.12),{maxZoom:16});}
   }
   function flowIconSvg(color){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.1" fill="#fff" stroke="'+color+'" stroke-width="2.4"/><path d="M12 4.3 16.2 13l-4.2-2-4.2 2z" fill="'+color+'"/></svg>';}
+  function unwrapSegment(from,to){
+    const aLat=Number(from.lat),aLng=Number(from.lng),bLat=Number(to.lat);
+    let bLng=Number(to.lng);
+    if(bLng-aLng>180)bLng-=360;
+    else if(bLng-aLng<-180)bLng+=360;
+    const pairs=[[{lat:aLat,lng:aLng},{lat:bLat,lng:bLng}]];
+    if(aLng>180||bLng>180)pairs.push([{lat:aLat,lng:aLng-360},{lat:bLat,lng:bLng-360}]);
+    else if(aLng<-180||bLng<-180)pairs.push([{lat:aLat,lng:aLng+360},{lat:bLat,lng:bLng+360}]);
+    return pairs;
+  }
   function drawFlowPath(from,to,options){
     const color=options.color,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const css="pipeweb-flow-ribbon pipeweb-flow-ribbon--"+options.mode;let layer;
-    if(typeof L.bezier==="function"&&ribbonRenderer){
-      const config={curve:"arc",deep:5,color,weight:2.8,opacity:.9,dashArray:"10 6",lineCap:"round",lineJoin:"round",className:css,renderer:ribbonRenderer};
-      if(!reduce){config.animate=1500;config.duration=8000;config.easing="flight";config.travel=1;config.loop=true;}
-      layer=L.bezier({path:[[{lat:from.lat,lng:from.lng},{lat:to.lat,lng:to.lng}]],icon:reduce?undefined:{svg:flowIconSvg(color),size:18,rotate:true,scaleWithZoom:false,className:"pipeweb-flow-token"}},config).addTo(map);
-      if(layer&&typeof layer.eachLayer==="function")layer.eachLayer(part=>part.bindTooltip(options.label,{sticky:true}));
-    }else{
-      layer=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color,weight:2.8,opacity:.9,dashArray:"10 6",className:css}).addTo(map);
-      layer.bindTooltip(options.label,{sticky:true});
-    }
-    mapLayers.push(layer);return layer;
+    const css="pipeweb-flow-ribbon pipeweb-flow-ribbon--"+options.mode;let lastLayer=null;
+    unwrapSegment(from,to).forEach(pair=>{
+      let layer;
+      if(typeof L.bezier==="function"&&ribbonRenderer){
+        const config={curve:"arc",deep:5,color,weight:2.8,opacity:.9,dashArray:"10 6",lineCap:"round",lineJoin:"round",className:css,renderer:ribbonRenderer};
+        if(!reduce){config.animate=1500;config.duration=8000;config.easing="flight";config.travel=1;config.loop=true;}
+        layer=L.bezier({path:[pair],icon:reduce?undefined:{svg:flowIconSvg(color),size:18,rotate:true,scaleWithZoom:false,className:"pipeweb-flow-token"}},config).addTo(map);
+        if(layer&&typeof layer.eachLayer==="function")layer.eachLayer(part=>part.bindTooltip(options.label,{sticky:true}));
+      }else{
+        layer=L.polyline([[pair[0].lat,pair[0].lng],[pair[1].lat,pair[1].lng]],{color,weight:2.8,opacity:.9,dashArray:"10 6",className:css}).addTo(map);
+        layer.bindTooltip(options.label,{sticky:true});
+      }
+      mapLayers.push(layer);lastLayer=layer;
+    });
+    return lastLayer;
   }
   function drawWorld(){
-    if(!map)return;clearMapLayers();
+    if(!map)return;clearMapLayers();setEmptyState(false);
     const key=$("worldFlowType").value,layer=worldLayers[key]||worldLayers.air;
     const palette={air:"#2ecc40",digital:"#9b59b6",maritime:"#0077b6",energy:"#ff8c00"},color=palette[key]||"#2476a8";
     const hubs=layer.hubs.map(([name,lat,lng])=>({name,lat,lng})),byName=Object.fromEntries(hubs.map(h=>[h.name,h]));
@@ -100,5 +132,6 @@
   document.querySelectorAll(".view-btn").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.view)));
   $("worldFlowType").addEventListener("change",drawWorld);
   window.addEventListener("pipeweb:render",()=>{if(mode==="map")drawMap();});
+  window.addEventListener("pipeweb:workspace-visible",()=>{if(map)setTimeout(()=>map.invalidateSize(),60);});
   window.addEventListener("resize",()=>{if(map)map.invalidateSize();});
 })();

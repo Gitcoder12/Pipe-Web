@@ -26,6 +26,8 @@ jobs:
           node --check compute-flow.js
           node --check app.js
           node --check geo-view.js
+          node --check flow-explorer.js
+          node --check world-engine.js
           node --check config.js
           node --check workers/path-worker.js
           node --check src/osm/cache.js
@@ -52,6 +54,7 @@ jobs:
           node tests/disruption.test.cjs
           node tests/disruption-ui-and-webgl.test.cjs
           node tests/chaos-fuzz.test.cjs
+          node tests/map-clarity-fixes.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
