@@ -68,7 +68,7 @@
     const svg=$("networkMap"),rankClasses=["rank-fast","rank-medium","rank-slow"];
     let out="";
     if(domains[domain].nodes.length>500){
-      svg.innerHTML='<text x="450" y="205" text-anchor="middle" fill="#9aacc1" font-size="18">Large geographic network loaded</text><text x="450" y="235" text-anchor="middle" fill="#71839b" font-size="12">Switch to 2D Map or 3D Globe to explore actual coordinates</text>';
+      svg.innerHTML='<text x="450" y="205" text-anchor="middle" fill="#9aacc1" font-size="18">Large geographic network loaded</text><text x="450" y="235" text-anchor="middle" fill="#71839b" font-size="12">Switch to 2D Map to explore actual coordinates</text>';
       svg.setAttribute("viewBox","0 0 900 440");$("networkName").textContent=domains[domain].name;
       $("nodeCount").textContent=`${domains[domain].nodes.length} NODES · ${domains[domain].edges.length} LINKS`;
       window.dispatchEvent(new CustomEvent("pipeweb:render"));return;
@@ -79,9 +79,12 @@
     paths.map((p,i)=>({p,i})).reverse().forEach(({p,i})=>{
       const cls=rankClasses[Math.min(i,2)],selectedClass=i===selected?" selected":"";
       p.edges.forEach(e=>{const a=nodes[e[0]],b=nodes[e[1]];out+=`<path class="ranked-edge ${cls}${selectedClass}" d="M${a.x} ${a.y} L${b.x} ${b.y}" data-rank="${i}" data-edge="${edgeId(e[0],e[1])}"/>`;});
-      if(p.edges.length){
-        const a=nodes[p.ids[0]],b=nodes[p.ids[1]];
-        out+=`<circle class="flow-particle ${cls}" r="4"><animateMotion dur="${2.8+i*.8}s" repeatCount="indefinite" path="M${a.x} ${a.y} L${b.x} ${b.y}"/></circle>`;
+      if(p.ids.length>1){
+        const pts=p.ids.map(id=>nodes[id]).filter(Boolean);
+        if(pts.length>1){
+          const d="M"+pts.map(pt=>`${pt.x} ${pt.y}`).join(" L");
+          out+=`<circle class="flow-particle ${cls}" r="4"><animateMotion dur="${2.8+i*.8}s" repeatCount="indefinite" path="${d}"/></circle>`;
+        }
       }
     });
     const best=paths[0];
@@ -90,7 +93,9 @@
       const [id,name,x,y]=n,kind=id===$("origin").value?"origin":id===$("destination").value?"destination":paths.some(p=>p.ids.includes(id))?"on-route":"";
       out+=`<g class="node ${kind}" transform="translate(${x} ${y})"><circle r="9"/><text y="25">${id} · ${name}</text></g>`;
     });
-    svg.innerHTML=out;$("networkName").textContent=domains[domain].name;
+    svg.innerHTML=out;
+    if(paused&&typeof svg.pauseAnimations==="function")svg.pauseAnimations();
+    $("networkName").textContent=domains[domain].name;
     $("nodeCount").textContent=`${domains[domain].nodes.length} NODES · ${domains[domain].edges.length} LINKS`;
     window.dispatchEvent(new CustomEvent("pipeweb:render"));
   }
@@ -124,11 +129,10 @@
     });
   }
   
-  function highlightSelected(){const p=paths[selected];if(!p)return;const keys=new Set(p.edges.map(e=>edgeId(e[0],e[1])));$("networkMap").querySelectorAll(".edge").forEach(el=>{el.classList.toggle("best",keys.has(el.dataset.edge));el.classList.toggle("alt",!keys.has(el.dataset.edge)&&paths.some((x,i)=>i!==selected&&x.edges.some(e=>edgeId(e[0],e[1])===el.dataset.edge)))})}
   function fmt(n){return Number(n.toFixed(1)).toString()}
   function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200)}
   function setDomain(name){domain=name;document.querySelectorAll(".domain").forEach(b=>b.classList.toggle("active",b.dataset.domain===name));paths=[];populateSelects();renderMap();renderResults();$("resultCount").textContent="Awaiting optimization";$("mapHint").textContent="Select a route and run optimization";$("networkName").textContent=domains[domain].name}
-  $("findBtn").addEventListener("click",optimize);$("swapBtn").addEventListener("click",()=>{const a=$("origin").value;$("origin").value=$("destination").value;$("destination").value=a;if(paths.length)optimize()});$("resetBtn").addEventListener("click",()=>{setDomain(domain);$("objective").value="time";$("avoidCongestion").checked=true;$("showAlternatives").checked=true;toast("Explorer reset.")});document.querySelectorAll(".domain").forEach(b=>b.addEventListener("click",()=>setDomain(b.dataset.domain)));$("animateBtn").addEventListener("click",()=>{paused=!paused;$("networkMap").querySelectorAll("animateMotion").forEach(a=>paused?a.pauseAnimations():a.unpauseAnimations());$("animateBtn").textContent=paused?"▶ Resume flow":"Ⅱ Pause flow"});$("networkInfoBtn").addEventListener("click",()=>toast(`${domains[domain].nodes.length} nodes · ${domains[domain].edges.length} bidirectional links · simulated network`));$("objective").addEventListener("change",()=>{updateRankLegend();if(paths.length)optimize()});$("avoidCongestion").addEventListener("change",()=>{if(paths.length)optimize()});$("showAlternatives").addEventListener("change",()=>{if(paths.length)optimize()});
+  $("findBtn").addEventListener("click",optimize);$("swapBtn").addEventListener("click",()=>{const a=$("origin").value;$("origin").value=$("destination").value;$("destination").value=a;if(paths.length)optimize()});$("resetBtn").addEventListener("click",()=>{setDomain(domain);$("objective").value="time";$("avoidCongestion").checked=true;$("showAlternatives").checked=true;toast("Explorer reset.")});document.querySelectorAll(".domain").forEach(b=>b.addEventListener("click",()=>setDomain(b.dataset.domain)));$("animateBtn").addEventListener("click",()=>{paused=!paused;const svg=$("networkMap");if(svg&&typeof svg.pauseAnimations==="function"){if(paused)svg.pauseAnimations();else svg.unpauseAnimations();}$("animateBtn").textContent=paused?"▶ Resume flow":"Ⅱ Pause flow"});$("networkInfoBtn").addEventListener("click",()=>toast(`${domains[domain].nodes.length} nodes · ${domains[domain].edges.length} bidirectional links · simulated network`));$("objective").addEventListener("change",()=>{updateRankLegend();if(paths.length)optimize()});$("avoidCongestion").addEventListener("change",()=>{if(paths.length)optimize()});$("showAlternatives").addEventListener("change",()=>{if(paths.length)optimize()});
 
   function haversine(a,b){const rad=x=>x*Math.PI/180,R=6371,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(v))}
   function finalizeNetwork(coords,links,name){

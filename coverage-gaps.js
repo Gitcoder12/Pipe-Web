@@ -1,11 +1,8 @@
 /* Civilian infrastructure coverage-gap analyser for user-supplied GeoJSON. */
 (() => {
 "use strict";
-const root=document.getElementById("routeGaps");if(!root)return;
-const $=id=>root.querySelector("#"+id);
-let analysis=null;
 const rad=x=>x*Math.PI/180;
-function distance(a,b){const R=6371,d1=rad(b[1]-a[1]),d2=rad(b[0]-a[0]),q=Math.sin(d2/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(d1/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
+function distance(a,b){const R=6371,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),q=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(q)));}
 function key(p){return p.map(v=>Number(v).toFixed(5)).join(",");}
 function linesOf(g){if(g.type==="LineString")return [g.coordinates];if(g.type==="MultiLineString")return g.coordinates;if(g.type==="GeometryCollection")return g.geometries.flatMap(linesOf);return [];}
 function pointsOf(g){if(g.type==="Point")return [g.coordinates];if(g.type==="MultiPoint")return g.coordinates;if(g.type==="GeometryCollection")return g.geometries.flatMap(pointsOf);return [];}
@@ -25,6 +22,11 @@ const gaps=demands.map(d=>{const n=nearest(d.coord,[...nodes.values()].map(x=>({
 const isolated=components.filter(c=>c.length<2).length;
 return {features:features.length,edges:edges.length,nodes:nodes.size,components:components.length,isolated,gaps,demands:demands.length,sources:sources.length,threshold};
 }
+if(typeof module!=="undefined"&&module.exports)module.exports={distance,run};
+if(typeof document==="undefined")return;
+const root=document.getElementById("route-gaps");if(!root)return;
+const $=id=>root.querySelector("#"+id);
+let analysis=null;
 function show(result){
 analysis=result;
 $("gapStats").innerHTML=[["NETWORK NODES",result.nodes],["NETWORK SEGMENTS",result.edges],["CONNECTED COMPONENTS",result.components],["UNSERVED DEMAND POINTS",result.gaps.length]].map(x=>'<div class="gap-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join("");
