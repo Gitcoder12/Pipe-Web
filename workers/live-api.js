@@ -9,10 +9,12 @@
  */
 const OPENSKY_URL = "https://opensky-network.org/api/states/all";
 const CACHE_SECONDS = 15 * 60;
+const UPSTREAM_TIMEOUT_MS = 12 * 1000;
 const MAX_UPSTREAM_BYTES = 8 * 1024 * 1024;
 
 async function readJsonLimited(response) {
-  const declaredLength = Number(response.headers.get("content-length"));
+  const rawLength = response.headers.get("content-length");
+  const declaredLength = rawLength !== null && rawLength.trim() !== "" ? Number(rawLength) : NaN;
   if (Number.isFinite(declaredLength) && declaredLength > MAX_UPSTREAM_BYTES) {
     throw new Error("Upstream response exceeds the 8 MiB size limit.");
   }
@@ -52,7 +54,7 @@ function json(data, status = 200, extra = {}) {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": `public, max-age=0, s-maxage=${CACHE_SECONDS}`,
+      "cache-control": status === 200 ? `public, max-age=0, s-maxage=${CACHE_SECONDS}` : "no-store",
       "access-control-allow-origin": "*",
       ...extra
     }
@@ -68,7 +70,8 @@ export default {
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET, OPTIONS",
-          "access-control-allow-headers": "content-type"
+          "access-control-allow-headers": "content-type",
+          "access-control-max-age": "86400"
         }
       });
     }
@@ -85,25 +88,36 @@ export default {
       return new Response(cached.body, { status: cached.status, headers });
     }
 
+    const hasAbort = typeof AbortController === "function" && typeof setTimeout === "function" && typeof clearTimeout === "function";
+    const controller = hasAbort ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS) : null;
+
     try {
       const upstream = await fetch(OPENSKY_URL, {
         headers: { "accept": "application/json" },
-        cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
+        cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true },
+        ...(controller ? { signal: controller.signal } : {})
       });
       if (!upstream.ok) {
+        const extra = upstream.status === 429
+          ? { "retry-after": upstream.headers.get("retry-after") || String(CACHE_SECONDS) }
+          : {};
         return json({
           status: "OFFLINE",
           source: "OpenSky Network",
           error: `Provider returned HTTP ${upstream.status}`,
           fetchedAt: new Date().toISOString()
-        }, upstream.status === 429 ? 503 : upstream.status);
+        }, upstream.status === 429 ? 503 : upstream.status, extra);
       }
 
       const payload = await readJsonLimited(upstream);
       const states = Array.isArray(payload.states) ? payload.states : [];
       const aircraft = states.flatMap((s) => {
+        if (!Array.isArray(s)) return [];
         const longitude = s[5], latitude = s[6];
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return [];
+        if (latitude === 0 && longitude === 0) return [];
         return [{
           icao24: s[0],
           callsign: (s[1] || "").trim(),
@@ -141,13 +155,16 @@ export default {
       headers.set("x-pipeweb-cache", "MISS");
       return new Response(response.body, { status: response.status, headers });
     } catch (error) {
+      const timedOut = Boolean(controller && controller.signal.aborted);
       return json({
         status: "OFFLINE",
         source: "OpenSky Network",
-        error: "Could not retrieve aircraft positions.",
+        error: timedOut ? "Upstream aircraft provider timed out." : "Could not retrieve aircraft positions.",
         detail: error instanceof Error ? error.message : String(error),
         fetchedAt: new Date().toISOString()
-      }, 502);
+      }, timedOut ? 504 : 502);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
 };
