@@ -3,7 +3,13 @@
   "use strict";
   const URL = "wss://stream.openseafeed.com/v1/stream";
   const DEFAULT_BBOX = [[54, -5], [72, 32]];
-  const FLUSH_MS = 5000, STALE_MS = 15 * 60 * 1000, MAX_RECONNECT_MS = 30000;
+  const FLUSH_MS = 5000, STALE_MS = 15 * 60 * 1000, MAX_RECONNECT_MS = 30000, MAX_SHIPS = 5000;
+  function finiteNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value !== "string" || value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
   class MaritimeFeed {
     constructor() {
       this.ws = null; this.ships = new Map(); this.listeners = new Set();
@@ -38,12 +44,11 @@
           if (!this.active || this.ws !== socket || typeof event.data !== "string") return;
           try { const msg = JSON.parse(event.data); if (msg.MessageType !== "PositionReport") return;
             const p = msg.Message?.PositionReport || {}, meta = msg.MetaData || {};
-            const lat = Number(meta.latitude ?? p.Latitude), lon = Number(meta.longitude ?? p.Longitude);
+            const lat = finiteNumber(meta.latitude ?? p.Latitude), lon = finiteNumber(meta.longitude ?? p.Longitude);
             const mmsi = String(meta.MMSI ?? p.UserID ?? p.MMSI ?? "");
-            if (!mmsi || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-            const sog = Number(p.Sog ?? p.SpeedOverGround), cog = Number(p.Cog ?? p.CourseOverGroundTrue);
-            this.ships.set(mmsi, { mmsi, lat, lon, sog: Number.isFinite(sog) ? sog : null,
-              cog: Number.isFinite(cog) ? cog : null, name: meta.ShipName || p.Name || "",
+            if (!mmsi || lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+            const sog = finiteNumber(p.Sog ?? p.SpeedOverGround), cog = finiteNumber(p.Cog ?? p.CourseOverGroundTrue);
+            this.ships.set(mmsi, { mmsi, lat, lon, sog, cog, name: meta.ShipName || p.Name || "",
               shipType: meta.ShipType ?? null, time: meta.time_utc || new Date().toISOString(), receivedAt: Date.now() });
             this.lastMessageAt = Date.now();
             if (window.PipeWebRecorder) window.PipeWebRecorder.record("ship", this.ships.get(mmsi)).catch(() => {});

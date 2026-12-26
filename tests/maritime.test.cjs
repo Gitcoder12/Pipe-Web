@@ -51,3 +51,30 @@ assert.equal(feed.ships.has("987654321"), false);
 activeSocket.onopen();
 assert.equal(feed.status, "LIVE");
 feed.disconnect();
+
+
+// Empty provider strings are missing values, not valid zero coordinates.
+feed.connect([[0, 0], [1, 1]]);
+const coordinateSocket = FakeWebSocket.last;
+coordinateSocket.onopen();
+coordinateSocket.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:111111111,latitude:"",longitude:"77.2"},Message:{PositionReport:{}}})});
+coordinateSocket.onmessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:222222222,latitude:"12.5",longitude:"   "},Message:{PositionReport:{}}})});
+assert.equal(feed.ships.has("111111111"), false);
+assert.equal(feed.ships.has("222222222"), false);
+feed.disconnect();
+
+// Keep untrusted live-feed growth bounded when providers send many unique MMSIs.
+feed.connect([[0, 0], [1, 1]]);
+const boundedSocket = FakeWebSocket.last;
+boundedSocket.onopen();
+for (let index = 0; index < 5001; index += 1) {
+  boundedSocket.onmessage({data:JSON.stringify({
+    MessageType:"PositionReport",
+    MetaData:{MMSI:String(300000000 + index),latitude:1,longitude:1},
+    Message:{PositionReport:{}}
+  })});
+}
+assert.equal(feed.ships.size, 5000, "the in-memory vessel cache must stay bounded");
+assert.equal(feed.ships.has("300000000"), false, "oldest vessel is evicted first");
+assert.equal(feed.ships.has("300005000"), true, "newest vessel is retained");
+feed.disconnect();
