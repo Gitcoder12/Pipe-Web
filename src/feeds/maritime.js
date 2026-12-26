@@ -32,15 +32,16 @@
       this.bbox = bbox; this.status = "CONNECTING"; this.emit();
       if (!(typeof window !== "undefined" && "WebSocket" in window)) { this.status = "UNSUPPORTED"; this.emit(); return; }
       try {
-        this.ws = new window.WebSocket(URL);
-        this.ws.onopen = () => {
-          if (!this.active) return;
+        const socket = new window.WebSocket(URL);
+        this.ws = socket;
+        socket.onopen = () => {
+          if (!this.active || this.ws !== socket) return;
           this.retry = 0; this.status = "LIVE";
-          this.ws.send(JSON.stringify({ BoundingBoxes: [this.bbox], FilterMessageTypes: ["PositionReport"], InitialState: true }));
+          socket.send(JSON.stringify({ BoundingBoxes: [this.bbox], FilterMessageTypes: ["PositionReport"], InitialState: true }));
           this.emit();
         };
-        this.ws.onmessage = event => {
-          if (typeof event.data !== "string") return;
+        socket.onmessage = event => {
+          if (!this.active || this.ws !== socket || typeof event.data !== "string") return;
           try { const msg = JSON.parse(event.data); if (msg.MessageType !== "PositionReport") return;
             const p = msg.Message?.PositionReport || {}, meta = msg.MetaData || {};
             const lat = finiteNumber(meta.latitude ?? p.Latitude), lon = finiteNumber(meta.longitude ?? p.Longitude);
@@ -53,8 +54,14 @@
             if (window.PipeWebRecorder) window.PipeWebRecorder.record("ship", this.ships.get(mmsi)).catch(() => {});
           } catch (_) { /* Ignore malformed provider frames. */ }
         };
-        this.ws.onerror = () => { if (this.active) { this.status = "ERROR"; this.emit(); } };
-        this.ws.onclose = () => { this.ws = null; if (this.active && !this.intentionalClose) this.scheduleReconnect(); };
+        socket.onerror = () => {
+          if (this.active && this.ws === socket) { this.status = "ERROR"; this.emit(); }
+        };
+        socket.onclose = () => {
+          if (this.ws !== socket) return;
+          this.ws = null;
+          if (this.active && !this.intentionalClose) this.scheduleReconnect();
+        };
       } catch (_) { this.scheduleReconnect(); }
       if (!this.flushTimer) this.flushTimer = setInterval(() => {
         const cutoff = Date.now() - STALE_MS;

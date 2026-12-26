@@ -48,3 +48,21 @@ assert.equal(feed.ships.size,1,"non-position reports must be ignored");
 feed.disconnect();
 assert.equal(feed.status,"DISCONNECTED");
 console.log("Maritime feed tests passed.");
+
+// Events from a replaced socket must not alter the active connection or feed.
+feed.connect([[10,10],[20,20]]);
+const oldSocket = FakeWebSocket.last;
+const staleOpen = oldSocket.onopen;
+const staleMessage = oldSocket.onmessage;
+const staleClose = oldSocket.onclose;
+feed.connect([[30,30],[40,40]]);
+const activeSocket = FakeWebSocket.last;
+staleOpen();
+staleMessage({data:JSON.stringify({MessageType:"PositionReport",MetaData:{MMSI:987654321,latitude:1,longitude:2},Message:{PositionReport:{}}})});
+staleClose();
+assert.equal(feed.ws, activeSocket);
+assert.equal(feed.status, "CONNECTING");
+assert.equal(feed.ships.has("987654321"), false);
+activeSocket.onopen();
+assert.equal(feed.status, "LIVE");
+feed.disconnect();
