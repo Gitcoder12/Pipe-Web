@@ -45,9 +45,32 @@
     <a href="projects.html">Project directory</a>
   </nav>
   <section id="landingSettings" class="landing-settings glass" hidden>
-    <strong>Settings</strong>
+    <strong>Settings · Live Data Feeds</strong>
+    <div id="settingsPopover" class="settings-live-form">
+      <div class="settings-status-row">
+        <span>Live status</span>
+        <span id="liveFeedBadge" class="settings-badge is-idle">Idle · No custom feeds</span>
+      </div>
+      <label class="settings-field">
+        <span>Aircraft API (HTTPS or localhost)</span>
+        <input id="aircraftApiInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-worker.workers.dev/api/aircraft">
+      </label>
+      <label class="settings-field">
+        <span>Vessels AIS API (optional WSS / HTTPS)</span>
+        <input id="vesselsApiInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="wss://stream.openseafeed.com/v1/stream">
+      </label>
+      <label class="settings-toggle">
+        <input id="seaLiveToggle" type="checkbox">
+        <span>Stream live AIS vessels on Sea layer</span>
+      </label>
+      <div class="settings-actions">
+        <button id="saveEndpointsBtn" class="settings-btn is-primary" type="button">Save</button>
+        <button id="resetEndpointsBtn" class="settings-btn" type="button">Reset</button>
+      </div>
+      <p id="settingsFeedback" class="settings-feedback" role="status" aria-live="polite"></p>
+    </div>
     <label class="setting-disabled"><input id="tiltToggle" type="checkbox" disabled> Phone tilt navigation (not available in 2D map mode)</label>
-    <span id="airLayerNote">Air layer displays illustrative hub corridors. Live aircraft positions require a configured Worker endpoint in <code>config.js</code>.</span>
+    <span id="airLayerNote">Air layer displays illustrative hub corridors until a live aircraft endpoint is configured here or in <code>config.js</code>.</span>
   </section>
   <div class="landing-bottom">
     <button id="mobileLayersToggle" class="mobile-layers-toggle glass" type="button">☷ Layers</button>
@@ -59,9 +82,12 @@
       <button class="layer-pill" data-layer="pipe" aria-pressed="false">Pipe</button>
       <button class="layer-pill" data-layer="digital" aria-pressed="false">Digital</button>
     </div>
-    <div class="live-status glass" role="status" aria-live="polite">
-      <span id="feedPulse" class="feed-pulse"></span>
-      <span id="liveCounts">Select a layer to explore global paths</span>
+    <div class="landing-status-group">
+      <button id="seaAisToggle" class="live-toggle-btn glass" type="button" aria-pressed="false" hidden>Live AIS: Off</button>
+      <div class="live-status glass" role="status" aria-live="polite">
+        <span id="feedPulse" class="feed-pulse"></span>
+        <span id="liveCounts">Select a layer to explore global paths</span>
+      </div>
     </div>
   </div>
   <div id="layerSheetBackdrop" class="layer-sheet-backdrop" hidden></div>
@@ -115,7 +141,7 @@
       </div>
       <p class="flow-source-note">Reported trade values are not live cargo telemetry. Live vessel locations and verified cargo details require an AIS data provider.</p>
     </div>
-    <div class="flow-map-toolbar"><div><span class="map-eyebrow">GLOBAL MAP / SELECT A FLOW TO INSPECT</span></div><div class="flow-map-legend"><span><i class="legend-live"></i>Reported trade link</span><span><i class="legend-reporter"></i>Reporting economy</span><span><i class="legend-vessel"></i>Live AIS vessel (Ships)</span></div></div>
+    <div class="flow-map-toolbar"><div><span class="map-eyebrow">GLOBAL MAP / SELECT A FLOW TO INSPECT</span></div><div class="flow-map-legend"><span><i class="legend-live"></i>Reported trade link</span><span><i class="legend-reporter"></i>Reporting economy</span><span><i class="legend-vessel"></i>Live AIS vessel (Ships)</span><button id="flowAisToggle" class="small-btn" type="button" aria-pressed="true">LIVE AIS: ON</button></div></div>
     <div id="flowMap" aria-label="Interactive global map showing selected network flows"></div>
     <div class="flow-map-footer"><span id="flowMapSource">SOURCE: UN COMTRADE · REPORTED TRADE DATA</span><span id="flowMapPeriod">PERIOD: 2024</span></div>
     <div class="flow-metrics" id="flowMetrics">
@@ -296,7 +322,7 @@
 <script src="https://unpkg.com/leaflet.bezier@2.1.0/dist/leaflet.bezier.global.js"></script>
 <script src="config.js"></script>
   <script src="src/osm/cache.js"></script>
-  <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script>
+  <script src="src/osm/overpass.js"></script><script src="app.js"></script><script src="geo-view.js"></script><script src="src/feeds/recorder.js"></script><script src="src/feeds/maritime.js"></script><script src="src/feeds/aircraft.js"></script>
 <script src="flow-explorer.js"></script>
 <script src="compute-flow.js"></script>
 <script src="military-data.js"></script>
@@ -305,6 +331,6 @@
 <script src="src/routing/disruption.js"></script>
 <script src="src/ui/disruption-panel.js"></script>
 <script src="src/map/webgl-layer.js"></script>
-<script src="src/ui/landing.js?v=live-osm-3"></script>
+<script src="src/ui/landing.js?v=live-data-4"></script>
 </body>
 </html>

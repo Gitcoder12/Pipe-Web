@@ -140,10 +140,203 @@ const liveLayers={
  rail:{label:"RAIL NETWORK",selector:'way["railway"~"rail|narrow_gauge"]'},
  pipe:{label:"PIPELINE NETWORK",selector:'way["man_made"="pipeline"]'}
 };
-let liveRequest=0,activeRequest=null,renderTimer=null;
+const OSM_ENDPOINTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const OSM_CACHE_TTL_MS=5*60*1000;
+const fallbackOsmCache=new Map();
+const MAX_AIRCRAFT_MARKERS=600,MAX_VESSEL_MARKERS=500;
+let liveRequest=0,activeRequest=null,renderTimer=null,activeLayer="sea";
+let seaAisEnabled=false,landingOwnsMaritime=false,lastAircraftSnapshot=null,lastMaritimeSnapshot=null;
+state.aircraftLayer=null;state.vesselLayer=null;
+
+function esc(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function getEndpoints(){
+ if(window.PipeWebConfig&&typeof window.PipeWebConfig.getEndpoints==="function")return window.PipeWebConfig.getEndpoints();
+ const cfg=window.PIPEWEB_CONFIG||{};
+ return {aircraftApi:cfg.aircraftApi||"",vesselsApi:cfg.vesselsApi||"",aircraftSource:cfg.aircraftApi?"config":"none",vesselsSource:cfg.vesselsApi?"config":"none"};
+}
+function isLandingActive(){return !document.body.classList.contains("legacy-route");}
 function setFeedState(message,mode="idle"){
  const el=$("liveCounts");if(el)el.textContent=message;
  const pulse=$("feedPulse");if(pulse)pulse.className="feed-pulse"+(mode==="live"?" is-live":mode==="error"?" is-error":mode==="idle"?" is-idle":"");
+}
+function setSettingsBadge(text,mode="idle"){
+ const badge=$("liveFeedBadge");if(!badge)return;
+ badge.textContent=text;
+ badge.className="settings-badge"+(mode==="live"?" is-live":mode==="error"?" is-error":mode==="loading"?" is-loading":" is-idle");
+}
+function setSettingsFeedback(message,isError=false){
+ const el=$("settingsFeedback");if(!el)return;
+ el.textContent=message||"";
+ el.className="settings-feedback"+(isError?" is-error":"");
+}
+function syncSettingsUI(){
+ const ep=getEndpoints();
+ const airInput=$("aircraftApiInput"),vesselInput=$("vesselsApiInput"),seaCheck=$("seaLiveToggle"),airNote=$("airLayerNote"),seaBtn=$("seaAisToggle");
+ if(airInput&&document.activeElement!==airInput)airInput.value=ep.aircraftApi||"";
+ if(vesselInput&&document.activeElement!==vesselInput)vesselInput.value=ep.vesselsApi||"";
+ if(seaCheck)seaCheck.checked=seaAisEnabled;
+ if(seaBtn){
+  seaBtn.hidden=activeLayer!=="sea";
+  seaBtn.setAttribute("aria-pressed",String(seaAisEnabled));
+  seaBtn.textContent=seaAisEnabled?"Live AIS: On":"Live AIS: Off";
+ }
+ if(airNote){
+  airNote.innerHTML=ep.aircraftApi
+   ?"Live aircraft endpoint configured ("+esc(ep.aircraftSource)+"). Select the <code>Air</code> layer to stream live positions."
+   :"Air layer displays illustrative hub corridors until a live aircraft endpoint is configured here or in <code>config.js</code>.";
+ }
+ if(activeLayer==="air"&&ep.aircraftApi&&lastAircraftSnapshot){
+  if(lastAircraftSnapshot.status==="LIVE")setSettingsBadge("Live: "+lastAircraftSnapshot.count.toLocaleString()+" aircraft","live");
+  else if(lastAircraftSnapshot.status==="CONNECTING")setSettingsBadge("Connecting…","loading");
+  else if(lastAircraftSnapshot.status==="ERROR")setSettingsBadge("Aircraft feed offline","error");
+  else setSettingsBadge("Configured · Idle","idle");
+ }else if(activeLayer==="sea"&&seaAisEnabled&&lastMaritimeSnapshot){
+  if(lastMaritimeSnapshot.status==="LIVE")setSettingsBadge("Live: "+lastMaritimeSnapshot.count.toLocaleString()+" vessels","live");
+  else if(lastMaritimeSnapshot.status==="CONNECTING")setSettingsBadge("Connecting…","loading");
+  else if(lastMaritimeSnapshot.status==="ERROR"||lastMaritimeSnapshot.status==="RECONNECTING"||lastMaritimeSnapshot.status==="UNSUPPORTED")setSettingsBadge("AIS feed offline","error");
+  else setSettingsBadge("Idle","idle");
+ }else if(ep.aircraftApi||ep.vesselsApi){
+  setSettingsBadge("Configured · Ready","idle");
+ }else{
+  setSettingsBadge("Idle · No custom feeds","idle");
+ }
+}
+function clearAircraftLayer(){
+ if(state.aircraftLayer&&state.map&&state.map.hasLayer(state.aircraftLayer))state.map.removeLayer(state.aircraftLayer);
+ state.aircraftLayer=null;
+}
+function clearVesselLayer(){
+ if(state.vesselLayer&&state.map&&state.map.hasLayer(state.vesselLayer))state.map.removeLayer(state.vesselLayer);
+ state.vesselLayer=null;
+}
+function stopLandingAircraft(){
+ clearAircraftLayer();
+ lastAircraftSnapshot=null;
+ if(window.PipeWebAircraft&&typeof window.PipeWebAircraft.stop==="function")window.PipeWebAircraft.stop(true);
+}
+function stopLandingMaritime(){
+ clearVesselLayer();
+ lastMaritimeSnapshot=null;
+ if(landingOwnsMaritime){
+  landingOwnsMaritime=false;
+  if(window.PipeWebMaritime&&typeof window.PipeWebMaritime.disconnect==="function")window.PipeWebMaritime.disconnect(true);
+ }
+}
+function computeSeaBbox(){
+ if(!state.map)return [[54,-5],[72,32]];
+ const b=state.map.getBounds(),south=Math.max(-85,b.getSouth()),north=Math.min(85,b.getNorth()),west=b.getWest(),east=b.getEast();
+ const spanLat=north-south,spanLng=east-west,area=spanLat*spanLng;
+ if(!Number.isFinite(area)||spanLat<=0||spanLng<=0)return [[54,-5],[72,32]];
+ if(area<=30000)return [[south,west],[north,east]];
+ const ratio=spanLng/spanLat,w=Math.sqrt(30000*ratio),h=Math.sqrt(30000/ratio),lat=(south+north)/2,lng=(west+east)/2;
+ return [[Math.max(-85,lat-h/2),lng-w/2],[Math.min(85,lat+h/2),lng+w/2]];
+}
+function drawAircraftMarkers(feed){
+ clearAircraftLayer();
+ if(!state.map||!isLandingActive()||activeLayer!=="air"||!feed||!Array.isArray(feed.aircraft)||!feed.aircraft.length)return;
+ const bounds=state.map.getBounds();
+ const inView=feed.aircraft.filter(ac=>bounds.contains([ac.lat,ac.lon]));
+ const list=(inView.length?inView:feed.aircraft).slice(0,MAX_AIRCRAFT_MARKERS);
+ const group=L.layerGroup();
+ list.forEach(ac=>{
+  const altText=ac.onGround?"On ground":(ac.altitudeM!=null?Math.round(ac.altitudeM).toLocaleString()+" m ("+Math.round(ac.altitudeM*3.28084).toLocaleString()+" ft)":"Altitude unavailable");
+  const hdgText=ac.headingDeg!=null?Math.round(ac.headingDeg)+"°":"Heading unavailable";
+  const spdText=ac.velocityMs!=null?Math.round(ac.velocityMs*1.94384)+" kt":"Speed unavailable";
+  const title=ac.callsign||ac.icao24||"Aircraft";
+  const color=ac.onGround?"#94a3b8":"#2ecc40";
+  const marker=L.circleMarker([ac.lat,ac.lon],{radius:3.6,color:"#ffffff",weight:1,fillColor:color,fillOpacity:.92}).addTo(group);
+  marker.bindTooltip("<b>"+esc(title)+"</b>"+(ac.originCountry?" · "+esc(ac.originCountry):"")+"<br>Alt: "+esc(altText)+" · Hdg: "+esc(hdgText)+" · "+esc(spdText),{direction:"top",offset:[0,-5]});
+ });
+ state.aircraftLayer=group.addTo(state.map);
+}
+function handleAircraftUpdate(feed){
+ lastAircraftSnapshot=feed;
+ if(!isLandingActive()||activeLayer!=="air")return;
+ const ribbonCount=corridors.air?.routes.length||0;
+ if(feed.status==="CONNECTING"){
+  setFeedState("Connecting to live aircraft feed…","loading");
+ }else if(feed.status==="LIVE"){
+  drawAircraftMarkers(feed);
+  const stamp=feed.fetchedAt?new Date(feed.fetchedAt).toLocaleTimeString():new Date().toLocaleTimeString();
+  setFeedState("Live aircraft ("+feed.count.toLocaleString()+") · "+feed.source+" · "+ribbonCount+" illustrative corridors · "+stamp,"live");
+ }else if(feed.status==="ERROR"){
+  clearAircraftLayer();
+  setFeedState("Live aircraft feed offline ("+(feed.error||"unavailable")+") · "+ribbonCount+" illustrative air corridors visible","error");
+ }
+ syncSettingsUI();
+}
+function drawSeaVessels(feed){
+ clearVesselLayer();
+ if(!state.map||!isLandingActive()||activeLayer!=="sea"||!seaAisEnabled||!feed||!Array.isArray(feed.ships)||!feed.ships.length)return;
+ const group=L.layerGroup();
+ feed.ships.slice(0,MAX_VESSEL_MARKERS).forEach(ship=>{
+  const speed=ship.sog==null?0:ship.sog,color=speed>15?"#e7b96c":speed>5?"#65d5b0":"#70b9ee";
+  const marker=L.circleMarker([ship.lat,ship.lon],{radius:4,color:"#ffffff",weight:1,fillColor:color,fillOpacity:.92}).addTo(group);
+  marker.bindTooltip("<b>"+esc(ship.name||"Vessel "+ship.mmsi)+"</b><br>"+(ship.sog==null?"Speed unavailable":ship.sog.toFixed(1)+" kn")+" · "+(ship.cog==null?"Heading unavailable":ship.cog.toFixed(0)+"°"),{direction:"top",offset:[0,-5]});
+ });
+ state.vesselLayer=group.addTo(state.map);
+}
+function handleMaritimeUpdate(feed){
+ if(!isLandingActive()||activeLayer!=="sea"||!seaAisEnabled||!landingOwnsMaritime)return;
+ lastMaritimeSnapshot=feed;
+ const ribbonCount=corridors.sea?.routes.length||0;
+ if(feed.status==="CONNECTING"){
+  setFeedState("Connecting… · live AIS vessels ("+(feed.source||"OpenSeaFeed")+")","loading");
+ }else if(feed.status==="LIVE"){
+  drawSeaVessels(feed);
+  setFeedState("Live: "+feed.count.toLocaleString()+" vessels · "+(feed.source||"OpenSeaFeed")+" · "+ribbonCount+" illustrative sea ribbons","live");
+ }else if(feed.status==="ERROR"||feed.status==="RECONNECTING"||feed.status==="UNSUPPORTED"){
+  clearVesselLayer();
+  setFeedState("Feed offline — showing static/illustrative context ("+ribbonCount+" illustrative sea ribbons)","error");
+ }
+ syncSettingsUI();
+}
+function setSeaAisEnabled(enabled){
+ seaAisEnabled=Boolean(enabled);
+ if(!seaAisEnabled){
+  stopLandingMaritime();
+  syncSettingsUI();
+  if(activeLayer==="sea")scheduleRender("sea",false);
+  return;
+ }
+ syncSettingsUI();
+ if(activeLayer!=="sea"||!isLandingActive())return;
+ if(!window.PipeWebMaritime||typeof window.PipeWebMaritime.connect!=="function"){
+  lastMaritimeSnapshot={status:"UNSUPPORTED",ships:[],count:0,source:"OpenSeaFeed"};
+  setFeedState("Feed offline — showing static/illustrative context","error");
+  syncSettingsUI();
+  return;
+ }
+ landingOwnsMaritime=true;
+ const ep=getEndpoints();
+ window.PipeWebMaritime.connect(computeSeaBbox(),ep.vesselsApi||undefined);
+}
+async function fetchOverpassWays(layerName,selector,bboxArr,controller){
+ if(window.PipeWebOverpass&&typeof window.PipeWebOverpass.queryLayer==="function"){
+  return window.PipeWebOverpass.queryLayer({layer:layerName,selector,bbox:bboxArr,signal:controller.signal,ttlMs:OSM_CACHE_TTL_MS});
+ }
+ const cacheKey=layerName+":"+bboxArr.map(n=>Number(n).toFixed(2)).join(",");
+ const cached=fallbackOsmCache.get(cacheKey);
+ if(cached&&Date.now()-cached.ts<OSM_CACHE_TTL_MS){
+  return {elements:cached.elements,cached:true,endpoint:cached.endpoint,ts:cached.ts};
+ }
+ const query='[out:json][timeout:20];('+selector+'('+bboxArr.join(",")+'););out geom;';
+ let lastErr=null;
+ for(const endpoint of OSM_ENDPOINTS){
+  try{
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});
+   if(!response.ok)throw new Error("Overpass HTTP "+response.status);
+   const data=await response.json();
+   const elements=Array.isArray(data.elements)?data.elements:[];
+   const ts=Date.now();
+   fallbackOsmCache.set(cacheKey,{elements,ts,endpoint});
+   return {elements,cached:false,endpoint,ts};
+  }catch(err){
+   lastErr=err;
+   if(controller.signal.aborted)throw err;
+  }
+ }
+ throw lastErr||new Error("Overpass unavailable");
 }
 function scheduleRender(name,refreshRibbons=true){
  clearTimeout(renderTimer);
@@ -151,79 +344,165 @@ function scheduleRender(name,refreshRibbons=true){
 }
 async function render(name,refreshRibbons=true){
  if(!state.map)return;
+ activeLayer=name;
  if(activeRequest){activeRequest.abort();activeRequest=null;}
  if(state.layer){state.map.removeLayer(state.layer);state.layer=null;}
+ if(name!=="air")stopLandingAircraft();
+ if(name!=="sea")stopLandingMaritime();
+ syncSettingsUI();
  const ribbonCount=refreshRibbons?drawCorridorRibbons(name):(corridors[name]?.routes.length||0);
+ if(name==="air"){
+  const ep=getEndpoints();
+  if(ep.aircraftApi&&window.PipeWebAircraft&&typeof window.PipeWebAircraft.start==="function"){
+   if(window.PipeWebAircraft.active&&window.PipeWebAircraft.endpoint===ep.aircraftApi&&window.PipeWebAircraft.status==="LIVE"){
+    handleAircraftUpdate(window.PipeWebAircraft.snapshot());
+   }else{
+    window.PipeWebAircraft.start(ep.aircraftApi);
+   }
+   return;
+  }
+  setFeedState((ribbonCount||0)+" illustrative AIR route examples · no verified live geographic feed connected","idle");
+  return;
+ }
+ if(name==="sea"&&seaAisEnabled){
+  if(!window.PipeWebMaritime||typeof window.PipeWebMaritime.connect!=="function"){
+   setFeedState("Feed offline — showing static/illustrative context","error");
+  }else if(!landingOwnsMaritime||window.PipeWebMaritime.status==="DISCONNECTED"){
+   landingOwnsMaritime=true;
+   window.PipeWebMaritime.connect(computeSeaBbox(),getEndpoints().vesselsApi||undefined);
+  }else if(!refreshRibbons&&window.PipeWebMaritime.status==="LIVE"){
+   window.PipeWebMaritime.connect(computeSeaBbox(),getEndpoints().vesselsApi||undefined);
+  }
+ }
  const spec=liveLayers[name];
  if(!spec){setFeedState((ribbonCount||0)+" illustrative "+name.toUpperCase()+" route examples · no verified live geographic feed connected","idle");return;}
- if(state.map.getZoom()<OSM_MIN_ZOOM){setFeedState((ribbonCount||0)+" illustrative "+spec.label.toLowerCase()+" ribbons · zoom to level "+OSM_MIN_ZOOM+"+ for OSM infrastructure","idle");return;}
+ if(state.map.getZoom()<OSM_MIN_ZOOM){
+  if(!(name==="sea"&&seaAisEnabled)){
+   setFeedState((ribbonCount||0)+" illustrative "+spec.label.toLowerCase()+" ribbons · zoom to level "+OSM_MIN_ZOOM+"+ for OSM infrastructure","idle");
+  }
+  return;
+ }
  const bounds=state.map.getBounds(),center=bounds.getCenter(),halfSpan=2;
  const south=Math.max(-85,Math.max(bounds.getSouth(),center.lat-halfSpan)),north=Math.min(85,Math.min(bounds.getNorth(),center.lat+halfSpan));
  const west=Math.max(bounds.getWest(),center.lng-halfSpan),east=Math.min(bounds.getEast(),center.lng+halfSpan);
- const bbox=[south,west,north,east].join(",");
+ const bboxArr=[south,west,north,east];
  const requestId=++liveRequest;
  const controller=new AbortController();activeRequest=controller;
  const timeout=setTimeout(()=>controller.abort(),30000);
- setFeedState("Loading mapped "+spec.label.toLowerCase()+" from OpenStreetMap…","loading");
- const query='[out:json][timeout:25];('+spec.selector+'('+bbox+'););out geom;';
+ if(!(name==="sea"&&seaAisEnabled)){
+  setFeedState("Loading mapped "+spec.label.toLowerCase()+" from OpenStreetMap…","loading");
+ }
  try{
-   const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:controller.signal});
-   if(!response.ok)throw new Error("Overpass HTTP "+response.status);
-   const data=await response.json();
-   if(requestId!==liveRequest)return;
-   const group=L.layerGroup();let drawn=0;
-   (data.elements||[]).forEach(element=>{
-     if(element.type!=="way"||!Array.isArray(element.geometry)||element.geometry.length<2)return;
-     const points=element.geometry.map(p=>[p.lat,p.lon]);
-     L.polyline(points,{color:"#526b7b",weight:name==="road"?1.8:1.7,opacity:.55,lineCap:"round",lineJoin:"round",smoothFactor:2}).addTo(group);
-     drawn++;
-   });
-   state.layer=group.addTo(state.map);
-   const stamp=new Date().toLocaleTimeString();
-   if(drawn){
-     setFeedState(spec.label+" · "+drawn.toLocaleString()+" mapped OSM ways · "+ribbonCount+" illustrative route ribbons · queried "+stamp,"live");
-   }else{
-     setFeedState("No mapped OSM features in this view · "+ribbonCount+" illustrative route ribbons visible · pan or zoom to another region","idle");
-   }
+  const result=await fetchOverpassWays(name,spec.selector,bboxArr,controller);
+  if(requestId!==liveRequest)return;
+  const group=L.layerGroup();let drawn=0;
+  (result.elements||[]).forEach(element=>{
+   if(element.type!=="way"||!Array.isArray(element.geometry)||element.geometry.length<2)return;
+   const points=element.geometry.map(p=>[p.lat,p.lon]);
+   L.polyline(points,{color:"#526b7b",weight:name==="road"?1.8:1.7,opacity:.55,lineCap:"round",lineJoin:"round",smoothFactor:2}).addTo(group);
+   drawn++;
+  });
+  state.layer=group.addTo(state.map);
+  if(name==="sea"&&seaAisEnabled&&lastMaritimeSnapshot&&lastMaritimeSnapshot.status==="LIVE")return;
+  const stamp=new Date(result.ts||Date.now()).toLocaleTimeString();
+  const cacheTag=result.cached?" (cached)":"";
+  if(drawn){
+   setFeedState(spec.label+" · "+drawn.toLocaleString()+" mapped OSM ways · "+ribbonCount+" illustrative route ribbons · queried "+stamp+cacheTag,"live");
+  }else{
+   setFeedState("No mapped OSM features in this view · "+ribbonCount+" illustrative route ribbons visible · pan or zoom to another region","idle");
+  }
  }catch(error){
-   if(requestId!==liveRequest)return;
-   console.error("Pipe-Web mapped infrastructure feed failed:",error);
+  if(requestId!==liveRequest)return;
+  console.error("Pipe-Web mapped infrastructure feed failed:",error);
+  if(!(name==="sea"&&seaAisEnabled)){
    setFeedState(controller.signal.aborted?"OSM request timed out or was superseded · illustrative ribbons remain visible":"OSM unavailable · "+(error.message||"network error")+" · illustrative ribbons remain visible","error");
+  }
  }finally{clearTimeout(timeout);if(activeRequest===controller)activeRequest=null;}
 }
 function updateLegend(name){
  const swatch=$("flowRibbonSwatch"),label=$("flowRibbonLabel"),osmLegend=$("flowOsmLegend"),osmLabel=$("flowOsmLabel");
  if(swatch)swatch.style.borderColor=ribbonColors[name]||"#64748b";
  if(label)label.textContent=(corridors[name]&&corridors[name].legend)||"Illustrative corridors";
- if(osmLegend)osmLegend.classList.toggle("is-muted",!liveLayers[name]);
- if(osmLabel)osmLabel.textContent=liveLayers[name]?"OpenStreetMap ways (zoom "+OSM_MIN_ZOOM+"+)":"Schematic hubs only (no OSM feed)";
+ if(osmLegend)osmLegend.classList.toggle("is-muted",!liveLayers[name]&&name!=="air");
+ if(osmLabel){
+  if(name==="air"){
+   osmLabel.textContent=getEndpoints().aircraftApi?"Live aircraft feed (configured)":"No live aircraft endpoint configured";
+  }else{
+   osmLabel.textContent=liveLayers[name]?"OpenStreetMap ways (zoom "+OSM_MIN_ZOOM+"+)":"Schematic hubs only (no OSM feed)";
+  }
+ }
 }
 function closeLayerSheet(){if($("layerSheet"))$("layerSheet").hidden=true;if($("layerSheetBackdrop"))$("layerSheetBackdrop").hidden=true;}
-function setLayer(name){if(!corridors[name])return;document.querySelectorAll(".layer-pill").forEach(button=>{const active=button.dataset.layer===name;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});updateLegend(name);scheduleRender(name,true);}
+function setLayer(name){if(!corridors[name])return;activeLayer=name;document.querySelectorAll(".layer-pill").forEach(button=>{const active=button.dataset.layer===name;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});updateLegend(name);syncSettingsUI();scheduleRender(name,true);}
 function syncMobileLayers(){const source=$("layerTray"),target=$("mobileLayerButtons");if(!source||!target||target.childElementCount)return;source.querySelectorAll(".layer-pill").forEach(button=>{const clone=button.cloneNode(true);clone.addEventListener("click",()=>{setLayer(clone.dataset.layer);closeLayerSheet();});target.appendChild(clone);});}
 function openMenu(open){$("landingMenu").hidden=!open;$("menuToggle").setAttribute("aria-expanded",String(open));}
-function openSettings(open){$("landingSettings").hidden=!open;$("settingsToggle").setAttribute("aria-expanded",String(open));}
+function openSettings(open){$("landingSettings").hidden=!open;$("settingsToggle").setAttribute("aria-expanded",String(open));if(open)syncSettingsUI();}
+function wireSettingsPopover(){
+ const saveBtn=$("saveEndpointsBtn"),resetBtn=$("resetEndpointsBtn"),seaCheck=$("seaLiveToggle"),seaBtn=$("seaAisToggle");
+ if(saveBtn){
+  saveBtn.addEventListener("click",()=>{
+   if(!window.PipeWebConfig||typeof window.PipeWebConfig.saveEndpoints!=="function"){
+    setSettingsFeedback("Endpoint settings helper unavailable.",true);return;
+   }
+   const aircraftApi=$("aircraftApiInput")?$("aircraftApiInput").value:"";
+   const vesselsApi=$("vesselsApiInput")?$("vesselsApiInput").value:"";
+   const res=window.PipeWebConfig.saveEndpoints({aircraftApi,vesselsApi});
+   if(!res.ok){
+    setSettingsFeedback(res.error||"Invalid endpoint URL.",true);
+    return;
+   }
+   setSettingsFeedback("Live endpoints saved.");
+   toast("Live endpoints saved.");
+   updateLegend(activeLayer);
+   syncSettingsUI();
+   if(activeLayer==="air"||activeLayer==="sea")render(activeLayer,false);
+  });
+ }
+ if(resetBtn){
+  resetBtn.addEventListener("click",()=>{
+   if(window.PipeWebConfig&&typeof window.PipeWebConfig.resetEndpoints==="function"){
+    window.PipeWebConfig.resetEndpoints();
+   }
+   stopLandingAircraft();
+   if(seaAisEnabled)stopLandingMaritime();
+   setSettingsFeedback("Reset to config.js defaults.");
+   toast("Live endpoints reset.");
+   updateLegend(activeLayer);
+   syncSettingsUI();
+   if(activeLayer==="air"||activeLayer==="sea")render(activeLayer,false);
+  });
+ }
+ if(seaCheck){
+  seaCheck.addEventListener("change",()=>setSeaAisEnabled(seaCheck.checked));
+ }
+ if(seaBtn){
+  seaBtn.addEventListener("click",()=>setSeaAisEnabled(!seaAisEnabled));
+ }
+}
 function route(){
  const hash=location.hash||"#/";
  if(hash==="#/"||hash==="#"||hash===""){
-   document.body.classList.remove("legacy-route");
-   $("legacyWorkspace").setAttribute("aria-hidden","true");
-   openMenu(false);openSettings(false);
-   window.dispatchEvent(new CustomEvent("pipeweb:workspace-hidden"));
-   requestAnimationFrame(()=>state.map&&state.map.invalidateSize());
-   return;
+  document.body.classList.remove("legacy-route");
+  $("legacyWorkspace").setAttribute("aria-hidden","true");
+  openMenu(false);openSettings(false);
+  window.dispatchEvent(new CustomEvent("pipeweb:workspace-hidden"));
+  requestAnimationFrame(()=>state.map&&state.map.invalidateSize());
+  if(activeLayer==="air"||activeLayer==="sea")scheduleRender(activeLayer,false);
+  return;
  }
  const target=routes[hash];
  if(!target){toast("Unknown section. Returning to the global map.");location.hash="#/";return;}
+ stopLandingAircraft();
+ stopLandingMaritime();
  document.body.classList.add("legacy-route");
  $("legacyWorkspace").setAttribute("aria-hidden","false");
  openMenu(false);openSettings(false);
  requestAnimationFrame(()=>{
-   const el=$(target);
-   if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
-   window.dispatchEvent(new Event("resize"));
-   window.dispatchEvent(new CustomEvent("pipeweb:workspace-visible",{detail:{target,hash}}));
-   setTimeout(()=>window.dispatchEvent(new Event("resize")),120);
+  const el=$(target);
+  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  window.dispatchEvent(new Event("resize"));
+  window.dispatchEvent(new CustomEvent("pipeweb:workspace-visible",{detail:{target,hash}}));
+  setTimeout(()=>window.dispatchEvent(new Event("resize")),120);
  });
 }
 $("menuToggle").addEventListener("click",()=>openMenu($("landingMenu").hidden));
@@ -234,5 +513,7 @@ $("layerSheetBackdrop").addEventListener("click",closeLayerSheet);
 $("mobileLayersToggle").addEventListener("click",()=>{$("layerSheet").hidden=false;$("layerSheetBackdrop").hidden=false;});
 document.addEventListener("click",event=>{if(!event.target.closest("#landingMenu,#menuToggle"))openMenu(false);if(!event.target.closest("#landingSettings,#settingsToggle"))openSettings(false);});
 window.addEventListener("hashchange",route);window.addEventListener("resize",()=>state.map&&state.map.invalidateSize());
-syncMobileLayers();if(!initMap())return;setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();
+if(window.PipeWebAircraft&&typeof window.PipeWebAircraft.subscribe==="function")window.PipeWebAircraft.subscribe(handleAircraftUpdate);
+if(window.PipeWebMaritime&&typeof window.PipeWebMaritime.subscribe==="function")window.PipeWebMaritime.subscribe(handleMaritimeUpdate);
+wireSettingsPopover();syncMobileLayers();if(!initMap())return;setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();
 })();
