@@ -8,6 +8,17 @@ PipeWeb Gamma explores interconnected transport and resource networks, compares 
 
 ---
 
+## Start here: understand the map before exploring
+
+The landing map and the route-planning lab answer different questions:
+
+- **Landing map:** a global overview. The animated ribbons are schematic examples, not observed vehicle movement.
+- **Layer controls:** select one network at a time; do not interpret a selected layer as proof of live coverage.
+- **Route planner:** use this when you have a specific origin, destination and optimization objective.
+- **Disruption simulator:** use this to test hypothetical chokepoint closures and compare modeled alternatives.
+
+**Data truth:** only provider-backed observations can be described as live. Static geometry is offline context; schematic corridors are demo data. If a source is unavailable or stale, treat it as unavailable—not as zero traffic or a real-time route.
+
 ## Architecture Overview
 
 ```mermaid
