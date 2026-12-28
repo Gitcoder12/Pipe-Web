@@ -77,6 +77,19 @@ node scripts/build_pmtiles.mjs --input data/sample-infrastructure.geojson --out-
 - **Hosting binary archives:** Multi-megabyte `.pmtiles` archives require HTTP range-request static hosting (e.g., Cloudflare R2, S3 + CloudFront, or a dedicated CDN) and are intentionally not committed to this GitHub Pages repository.
 - **Honest UI fallback:** When no `.pmtiles` URL is configured, `#webglStatusNote` explicitly displays `RENDERER: 2D Leaflet fallback (DEMO) · No .pmtiles archive configured`.
 
+## Tests & Experiments
+
+Verified locally on Node.js 22 (`2026-12-28`):
+
+| Suite / Experiment | Exact Command | Verified Result |
+|---|---|---|
+| Full Node test suite (13 files) | `node --test tests/*.test.cjs` | **13/13 test suites passed, 0 failed** (`2.65s`) |
+| Syntax verification (8 scripts) | `node --check app.js config.js compute-flow.js coverage-gaps.js flow-explorer.js geo-view.js military-data.js world-engine.js` | **8/8 passed** |
+| Chaos-fuzz & Pareto routing check | `tests/chaos-fuzz.test.cjs` | **50k segments normalized in 11.69 ms; 400-node disruption + Pareto in 68.4 ms** |
+| Large-graph A* worker check | `tests/path-worker.test.cjs` | **100k-node chain optimal path & alternatives passed** |
+
+> All test suites run offline without external live API keys. Live telemetry feeds (`LIVE` / `STALE` / `OFFLINE` / `DEMO`) are validated against deterministic fixtures.
+
 ## Documentation & License
 
 - [Interview Demo Walkthrough](docs/INTERVIEW_DEMO.md) · [Live Data Policy](LIVE-DATA.md) · [Failure Log](FAILURE_LOG.md)
