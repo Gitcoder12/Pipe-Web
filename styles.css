@@ -443,3 +443,71 @@ body.legacy-route .legacy-workspace{display:block!important}
   .flow-table-wrap{max-width:100%;overflow-x:auto}
   .site-footer{line-height:1.7}
 }
+
+
+/* Black & White Frostpunk / Strategy Monochrome Landing Mode + Global Resource Badges */
+body.bw-monochrome #liveMap .leaflet-tile-pane{
+  filter:grayscale(1) invert(.92) contrast(1.24) brightness(.86);
+}
+body.bw-monochrome #liveMap .leaflet-overlay-pane{
+  filter:grayscale(1) brightness(1.65) contrast(1.38);
+}
+body.bw-monochrome .landing-top,
+body.bw-monochrome .layer-tray,
+body.bw-monochrome .flow-legend,
+body.bw-monochrome .live-status,
+body.bw-monochrome .landing-popover,
+body.bw-monochrome .landing-settings{
+  background:rgba(10,10,10,.88);
+  border-color:rgba(255,255,255,.22);
+  color:#f4f4f4;
+}
+body.bw-monochrome .layer-pill.active{
+  background:#ffffff;
+  color:#080808;
+}
+.pipeweb-res-icon{
+  background:transparent;
+  border:0;
+}
+.pipeweb-res-badge{
+  display:inline-flex;
+  flex-direction:column;
+  gap:1px;
+  padding:4px 7px;
+  background:rgba(8,8,8,.92);
+  border:1px solid #f4f4f4;
+  color:#ffffff;
+  font:9px/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.65);
+  transform:translate(-50%,-50%);
+}
+.pipeweb-res-badge strong{
+  font-size:9px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.pipeweb-res-badge span{
+  color:#d4d4d4;
+  font-size:8.5px;
+}
+.pipeweb-res-popup{
+  font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#111111;
+  min-width:210px;
+}
+.pipeweb-res-popup h4{
+  margin:0 0 6px;
+  font-size:12px;
+  border-bottom:1px solid #111111;
+  padding-bottom:4px;
+}
+.pipeweb-res-popup ul{
+  margin:0 0 8px;
+  padding-left:14px;
+}
+.pipeweb-res-popup a{
+  color:#000000;
+  font-weight:700;
+}

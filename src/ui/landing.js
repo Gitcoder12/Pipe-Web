@@ -515,5 +515,33 @@ document.addEventListener("click",event=>{if(!event.target.closest("#landingMenu
 window.addEventListener("hashchange",route);window.addEventListener("resize",()=>state.map&&state.map.invalidateSize());
 if(window.PipeWebAircraft&&typeof window.PipeWebAircraft.subscribe==="function")window.PipeWebAircraft.subscribe(handleAircraftUpdate);
 if(window.PipeWebMaritime&&typeof window.PipeWebMaritime.subscribe==="function")window.PipeWebMaritime.subscribe(handleMaritimeUpdate);
-wireSettingsPopover();syncMobileLayers();if(!initMap())return;setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();
+function loadLandingResourceOverlay(){
+ if(!state.map||!window.L||typeof fetch!=="function")return;
+ fetch("data/global-resource-network.json")
+  .then(r=>r.ok?r.json():null)
+  .then(data=>{
+   if(!data||!Array.isArray(data.nodes)||!state.map)return;
+   const group=L.layerGroup().addTo(state.map);
+   data.nodes.forEach(node=>{
+    if(typeof node.lat!=="number"||typeof node.lon!=="number")return;
+    const entries=Object.entries(node.resources||{});
+    const topLines=entries.slice(0,2).map(([k,v])=>k.replace(/_/g," ").slice(0,10).toUpperCase()+" "+v.approx);
+    const html='<div class="pipeweb-res-badge"><strong>'+esc(node.region)+'</strong><span>'+esc(topLines.join(" · "))+'</span></div>';
+    const icon=L.divIcon({className:"pipeweb-res-icon",html,iconSize:[0,0]});
+    const items=entries.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b>: "+esc(v.approx)+" ("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"% · "+esc(v.source)+")</li>").join("");
+    const popup='<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><ul>'+items+'</ul><a href="#worldEngine">Analyze Max-Flow &amp; Bottlenecks →</a></div>';
+    L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup).addTo(group);
+   });
+   state.resourceOverlay=group;
+  })
+  .catch(()=>{});
+}
+if($("bwToggleBtn")){
+ $("bwToggleBtn").addEventListener("click",()=>{
+  const enabled=document.body.classList.toggle("bw-monochrome");
+  $("bwToggleBtn").setAttribute("aria-pressed",String(enabled));
+  toast(enabled?"Black & White Monochrome Atlas enabled":"Color map mode enabled");
+ });
+}
+wireSettingsPopover();syncMobileLayers();if(!initMap())return;loadLandingResourceOverlay();setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();
 })();
