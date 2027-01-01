@@ -14,19 +14,21 @@
   <link rel="stylesheet" href="world-engine.css">
   <link rel="stylesheet" href="disruption-panel.css">
 </head>
-<body>
+<body class="bw-monochrome">
 <div class="ambient-grain" aria-hidden="true"></div>
 
 <div id="landingRoot" class="landing-root">
   <div id="liveMap" class="live-map" aria-label="Global flow paths map" hidden></div>
   <div class="landing-vignette" aria-hidden="true"></div>
-  <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OpenStreetMap ways (zoom 7+)</span></span><small>Illustrative hub links · not live traffic or speed rankings</small></aside>
+  <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OpenStreetMap ways (zoom 7+)</span></span><small>Monochrome Atlas · ~ Global resource &amp; GPU estimates (click any badge for Almanac)</small></aside>
   <header class="landing-top glass">
     <div class="landing-brand-group">
       <button id="menuToggle" class="landing-icon" aria-label="Open navigation" aria-expanded="false">☰</button>
       <a class="landing-brand" href="#/" aria-label="Pipe-Web home">Pipe-Web</a>
     </div>
     <div class="landing-actions">
+      <a class="landing-control" href="#worldEngine" aria-label="Open Global Resource Flow and Bottlenecks" style="text-decoration:none">⬡ <span>Flow &amp; Bottlenecks</span></a>
+      <button id="bwToggleBtn" class="landing-control" type="button" aria-label="Toggle Black and White monochrome mode" aria-pressed="true">◐ <span>B&amp;W</span></button>
       <button id="screenshotBtn" class="landing-control" type="button" aria-label="Reset map view">⌖ <span>Reset map</span></button>
       <button id="settingsToggle" class="landing-control" type="button" aria-label="Open settings" aria-expanded="false">⚙️ <span>Settings</span></button>
     </div>
