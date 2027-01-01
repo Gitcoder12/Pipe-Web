@@ -1,0 +1,238 @@
+{
+  "schema_version": "1.0",
+  "contract": "pipeweb-global-resources-v1",
+  "disclaimer": "Public reference dataset compiled from official annual statistical summaries (USGS, EIA, Energy Institute, SEMI, SIA/BCG, FAO). Figures represent strategic regional reference estimates with documented uncertainty bands, not live private inventory telemetry.",
+  "almanac_sources": [
+    {"id": "usgs-2025", "name": "USGS Mineral Commodity Summaries", "url": "https://pubs.usgs.gov/periodicals/mcs2025/", "scope": "Lithium, Cobalt, Copper, Rare Earths, Iron Ore, Bauxite, Graphite, Gallium"},
+    {"id": "eia-ei-2025", "name": "EIA & Energy Institute Statistical Review of World Energy", "url": "https://www.energyinst.org/statistical-review", "scope": "Crude Oil, Natural Gas, LNG, Coal, Uranium, Refining"},
+    {"id": "sia-semi-2025", "name": "SIA / BCG & SEMI Global Semiconductor Supply Chain", "url": "https://www.semiconductors.org/", "scope": "Sub-5nm Logic/GPUs, HBM3E/DRAM, EUV Lithography, ABF Substrates, OSAT Packaging, PCBs"},
+    {"id": "fao-2025", "name": "FAO & World Bank Commodity Outlooks", "url": "https://www.fao.org/worldfoodsituation/", "scope": "Wheat, Rice, Grain Corridors, Potash Fertilizers, Freshwater"}
+  ],
+  "resource_catalog": [
+    {"id": "gpu_advanced_logic", "name": "AI GPUs & <5nm Logic Wafers", "category": "gpus_hardware", "unit": "k wafers/mo eq", "hardware_keywords": ["gpu", "accelerator", "asic", "tpu", "npu", "3nm", "4nm", "5nm", "soc", "cpu"]},
+    {"id": "hbm_memory", "name": "HBM3E / DRAM / NAND Memory", "category": "gpus_hardware", "unit": "k wafers/mo eq", "hardware_keywords": ["hbm", "dram", "ddr5", "gddr", "nand", "ssd", "memory", "ram", "vram"]},
+    {"id": "euv_lithography", "name": "EUV Lithography & Fab Optics", "category": "gpus_hardware", "unit": "systems/yr eq", "hardware_keywords": ["euv", "lithography", "scanner", "wafer fab", "photomask"]},
+    {"id": "pcb_substrate", "name": "ABF Substrates, PCBs & MLCCs", "category": "gpus_hardware", "unit": "M sq.m/yr eq", "hardware_keywords": ["pcb", "substrate", "abf", "mlcc", "capacitor", "resistor", "board", "interposer", "cowos", "connector", "usb"]},
+    {"id": "mcu_silicon", "name": "MCUs, Power ICs & OSAT Packaging", "category": "gpus_hardware", "unit": "B units/yr eq", "hardware_keywords": ["mcu", "microcontroller", "pmic", "vrm", "mosfet", "gan", "sic", "ic", "sensor", "regulator", "osat", "packaging"]},
+    {"id": "crude_oil", "name": "Crude Oil", "category": "energy", "unit": "Mbbl/day flow", "hardware_keywords": ["petroleum", "polymer", "plastic", "resin"]},
+    {"id": "natural_gas_lng", "name": "Natural Gas & LNG", "category": "energy", "unit": "Mt/yr LNG eq", "hardware_keywords": ["energy", "thermal", "gas"]},
+    {"id": "coal_uranium", "name": "Coal & Uranium", "category": "energy", "unit": "Mt/yr eq", "hardware_keywords": ["uranium", "coal", "nuclear"]},
+    {"id": "lithium", "name": "Lithium (Battery Grade)", "category": "critical_minerals", "unit": "kt LCE/yr", "hardware_keywords": ["lithium", "li-ion", "battery", "cell", "lfp"]},
+    {"id": "cobalt", "name": "Cobalt", "category": "critical_minerals", "unit": "kt/yr", "hardware_keywords": ["cobalt", "nmc", "cathode", "battery"]},
+    {"id": "rare_earths", "name": "Rare Earths & Gallium/Germanium", "category": "critical_minerals", "unit": "kt REO/yr", "hardware_keywords": ["rare earth", "neodymium", "magnet", "fan", "motor", "gallium", "gan", "germanium", "indium"]},
+    {"id": "copper", "name": "Refined Copper", "category": "critical_minerals", "unit": "Mt/yr", "hardware_keywords": ["copper", "heatsink", "heatpipe", "trace", "cable", "wire", "busbar", "inductor", "pcb"]},
+    {"id": "iron_bauxite", "name": "Iron Ore, Steel & Aluminum/Bauxite", "category": "critical_minerals", "unit": "Mt/yr", "hardware_keywords": ["aluminum", "aluminium", "steel", "chassis", "enclosure", "bracket", "heatsink"]},
+    {"id": "grain_fertilizer", "name": "Grain, Wheat & Potash Fertilizer", "category": "food_water", "unit": "Mt/yr", "hardware_keywords": ["grain", "wheat", "rice", "potash", "fertilizer"]},
+    {"id": "freshwater", "name": "Industrial Ultrapure & Freshwater", "category": "food_water", "unit": "B m3/yr eq", "hardware_keywords": ["water", "cooling", "ultrapure"]}
+  ],
+  "nodes": [
+    {
+      "id": "us-west-gulf",
+      "name": "North America (US Silicon / Gulf / Canada)",
+      "region": "North America",
+      "x": 165,
+      "y": 175,
+      "lat": 34.0,
+      "lon": -102.0,
+      "role": "producer_and_demand",
+      "resources": {
+        "crude_oil": {"approx": "~13.2M bbl/d", "exact_cited": 13.2, "unit": "Mbbl/day", "year": 2025, "uncertainty_pct": 3, "source": "eia-ei-2025"},
+        "natural_gas_lng": {"approx": "~91 Mt/yr LNG", "exact_cited": 91.0, "unit": "Mt/yr", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"},
+        "gpu_advanced_logic": {"approx": "~12% leading fabs", "exact_cited": 12.0, "unit": "% share (AZ/TX)", "year": 2025, "uncertainty_pct": 8, "source": "sia-semi-2025"},
+        "grain_fertilizer": {"approx": "~110 Mt/yr", "exact_cited": 110.0, "unit": "Mt/yr (US+CA Potash)", "year": 2025, "uncertainty_pct": 5, "source": "fao-2025"},
+        "coal_uranium": {"approx": "~15 kt U/yr", "exact_cited": 15.0, "unit": "kt U/yr (CA)", "year": 2025, "uncertainty_pct": 6, "source": "eia-ei-2025"}
+      }
+    },
+    {
+      "id": "sa-andes-brazil",
+      "name": "South America (Chile / Peru / Brazil)",
+      "region": "South America",
+      "x": 270,
+      "y": 355,
+      "lat": -18.0,
+      "lon": -62.0,
+      "role": "producer",
+      "resources": {
+        "lithium": {"approx": "~9.3M t res", "exact_cited": 9300, "unit": "kt reserves (CL+AR)", "year": 2025, "uncertainty_pct": 10, "source": "usgs-2025"},
+        "copper": {"approx": "~8.1 Mt/yr", "exact_cited": 8.1, "unit": "Mt/yr (CL+PE)", "year": 2025, "uncertainty_pct": 4, "source": "usgs-2025"},
+        "iron_bauxite": {"approx": "~440 Mt/yr", "exact_cited": 440.0, "unit": "Mt/yr (BR)", "year": 2025, "uncertainty_pct": 5, "source": "usgs-2025"},
+        "grain_fertilizer": {"approx": "~185 Mt/yr", "exact_cited": 185.0, "unit": "Mt/yr (Soy/Corn)", "year": 2025, "uncertainty_pct": 5, "source": "fao-2025"},
+        "freshwater": {"approx": "~8,200 km3/yr", "exact_cited": 8200, "unit": "km3/yr renewable", "year": 2025, "uncertainty_pct": 12, "source": "fao-2025"}
+      }
+    },
+    {
+      "id": "eu-rotterdam-eindhoven",
+      "name": "Europe (Netherlands ASML / Rotterdam)",
+      "region": "Europe",
+      "x": 455,
+      "y": 140,
+      "lat": 51.9,
+      "lon": 4.5,
+      "role": "producer_and_demand",
+      "resources": {
+        "euv_lithography": {"approx": "~100% EUV", "exact_cited": 100.0, "unit": "% global EUV systems", "year": 2025, "uncertainty_pct": 1, "source": "sia-semi-2025"},
+        "mcu_silicon": {"approx": "~18% auto/pwr IC", "exact_cited": 18.0, "unit": "% share (DE/FR/NL)", "year": 2025, "uncertainty_pct": 6, "source": "sia-semi-2025"},
+        "grain_fertilizer": {"approx": "~125 Mt/yr", "exact_cited": 125.0, "unit": "Mt/yr EU wheat", "year": 2025, "uncertainty_pct": 5, "source": "fao-2025"}
+      }
+    },
+    {
+      "id": "af-katanga-south",
+      "name": "Africa (DRC Katanga / South Africa)",
+      "region": "Africa",
+      "x": 485,
+      "y": 335,
+      "lat": -11.0,
+      "lon": 26.0,
+      "role": "producer",
+      "resources": {
+        "cobalt": {"approx": "~170 kt/yr", "exact_cited": 170.0, "unit": "kt/yr (~70% global)", "year": 2025, "uncertainty_pct": 7, "source": "usgs-2025"},
+        "copper": {"approx": "~2.8 Mt/yr", "exact_cited": 2.8, "unit": "Mt/yr (DRC+ZM)", "year": 2025, "uncertainty_pct": 6, "source": "usgs-2025"},
+        "iron_bauxite": {"approx": "~105 Mt/yr", "exact_cited": 105.0, "unit": "Mt/yr (GN Bauxite+ZA)", "year": 2025, "uncertainty_pct": 8, "source": "usgs-2025"}
+      }
+    },
+    {
+      "id": "me-gulf-hormuz",
+      "name": "Middle East (Persian Gulf / Hormuz)",
+      "region": "Middle East",
+      "x": 575,
+      "y": 225,
+      "lat": 26.5,
+      "lon": 54.0,
+      "role": "producer",
+      "resources": {
+        "crude_oil": {"approx": "~27.5M bbl/d", "exact_cited": 27.5, "unit": "Mbbl/day (SA/IR/IQ/AE)", "year": 2025, "uncertainty_pct": 3, "source": "eia-ei-2025"},
+        "natural_gas_lng": {"approx": "~108 Mt/yr LNG", "exact_cited": 108.0, "unit": "Mt/yr + ~34T m3 gas", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"}
+      }
+    },
+    {
+      "id": "in-west-south",
+      "name": "India (Mumbai / Bengaluru / Chennai)",
+      "region": "South Asia",
+      "x": 645,
+      "y": 255,
+      "lat": 18.5,
+      "lon": 75.5,
+      "role": "producer_and_demand",
+      "resources": {
+        "crude_oil": {"approx": "~5.1M bbl/d ref", "exact_cited": 5.1, "unit": "Mbbl/day refining", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"},
+        "grain_fertilizer": {"approx": "~138 Mt/yr rice", "exact_cited": 138.0, "unit": "Mt/yr rice+wheat", "year": 2025, "uncertainty_pct": 5, "source": "fao-2025"},
+        "iron_bauxite": {"approx": "~275 Mt/yr", "exact_cited": 275.0, "unit": "Mt/yr iron ore", "year": 2025, "uncertainty_pct": 5, "source": "usgs-2025"},
+        "mcu_silicon": {"approx": "~5% OSAT ramp", "exact_cited": 5.0, "unit": "% emerging assembly/design", "year": 2025, "uncertainty_pct": 15, "source": "sia-semi-2025"},
+        "freshwater": {"approx": "~1,900 km3/yr", "exact_cited": 1900, "unit": "km3/yr renewable", "year": 2025, "uncertainty_pct": 10, "source": "fao-2025"}
+      }
+    },
+    {
+      "id": "cn-baotou-shenzhen",
+      "name": "China (Baotou / Shenzhen / Yangtze)",
+      "region": "East Asia",
+      "x": 730,
+      "y": 205,
+      "lat": 30.0,
+      "lon": 114.0,
+      "role": "producer_and_demand",
+      "resources": {
+        "rare_earths": {"approx": "~240 kt/yr", "exact_cited": 240.0, "unit": "kt REO/yr (~70% refining)", "year": 2025, "uncertainty_pct": 6, "source": "usgs-2025"},
+        "pcb_substrate": {"approx": "~54% PCB share", "exact_cited": 54.0, "unit": "% global PCB output", "year": 2025, "uncertainty_pct": 5, "source": "sia-semi-2025"},
+        "mcu_silicon": {"approx": "~32% mature node", "exact_cited": 32.0, "unit": "% legacy/power IC", "year": 2025, "uncertainty_pct": 6, "source": "sia-semi-2025"},
+        "copper": {"approx": "~12.5 Mt/yr ref", "exact_cited": 12.5, "unit": "Mt/yr refined copper", "year": 2025, "uncertainty_pct": 4, "source": "usgs-2025"},
+        "coal_uranium": {"approx": "~4.7B t/yr coal", "exact_cited": 4700, "unit": "Mt/yr coal", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"}
+      }
+    },
+    {
+      "id": "tw-hsinchu",
+      "name": "Taiwan (Hsinchu / Tainan Fabs)",
+      "region": "East Asia",
+      "x": 785,
+      "y": 235,
+      "lat": 24.8,
+      "lon": 121.0,
+      "role": "producer",
+      "resources": {
+        "gpu_advanced_logic": {"approx": "~90% <5nm GPU", "exact_cited": 90.0, "unit": "% leading-edge logic & CoWoS", "year": 2025, "uncertainty_pct": 4, "source": "sia-semi-2025"},
+        "pcb_substrate": {"approx": "~26% ABF/IC sub", "exact_cited": 26.0, "unit": "% IC substrate share", "year": 2025, "uncertainty_pct": 6, "source": "sia-semi-2025"}
+      }
+    },
+    {
+      "id": "kr-jp-fab-belt",
+      "name": "Korea & Japan (HBM3E / ABF / Photoresists)",
+      "region": "East Asia",
+      "x": 820,
+      "y": 175,
+      "lat": 36.2,
+      "lon": 133.0,
+      "role": "producer_and_demand",
+      "resources": {
+        "hbm_memory": {"approx": "~72% HBM3E", "exact_cited": 72.0, "unit": "% global HBM + DRAM", "year": 2025, "uncertainty_pct": 5, "source": "sia-semi-2025"},
+        "pcb_substrate": {"approx": "~65% EUV chem/ABF", "exact_cited": 65.0, "unit": "% fab chemicals, wafers, MLCC", "year": 2025, "uncertainty_pct": 6, "source": "sia-semi-2025"},
+        "gpu_advanced_logic": {"approx": "~8% foundry", "exact_cited": 8.0, "unit": "% advanced logic", "year": 2025, "uncertainty_pct": 8, "source": "sia-semi-2025"}
+      }
+    },
+    {
+      "id": "sea-penang-singapore",
+      "name": "SE Asia (Malaysia OSAT / Singapore)",
+      "region": "Southeast Asia",
+      "x": 735,
+      "y": 310,
+      "lat": 3.0,
+      "lon": 103.5,
+      "role": "hub_and_producer",
+      "resources": {
+        "mcu_silicon": {"approx": "~14% OSAT pkg", "exact_cited": 14.0, "unit": "% global chip assembly/test", "year": 2025, "uncertainty_pct": 7, "source": "sia-semi-2025"},
+        "pcb_substrate": {"approx": "~12% server PCB", "exact_cited": 12.0, "unit": "% assembly/connectors", "year": 2025, "uncertainty_pct": 8, "source": "sia-semi-2025"}
+      }
+    },
+    {
+      "id": "au-pilbara",
+      "name": "Australia (Pilbara / Perth)",
+      "region": "Oceania",
+      "x": 810,
+      "y": 405,
+      "lat": -23.0,
+      "lon": 121.0,
+      "role": "producer",
+      "resources": {
+        "lithium": {"approx": "~86 kt/yr", "exact_cited": 86.0, "unit": "kt Li content (~47% mined)", "year": 2025, "uncertainty_pct": 5, "source": "usgs-2025"},
+        "iron_bauxite": {"approx": "~960 Mt/yr", "exact_cited": 960.0, "unit": "Mt/yr iron ore + bauxite", "year": 2025, "uncertainty_pct": 3, "source": "usgs-2025"},
+        "natural_gas_lng": {"approx": "~81 Mt/yr LNG", "exact_cited": 81.0, "unit": "Mt/yr LNG", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"},
+        "coal_uranium": {"approx": "~460 Mt/yr coal", "exact_cited": 460.0, "unit": "Mt/yr + uranium", "year": 2025, "uncertainty_pct": 4, "source": "eia-ei-2025"}
+      }
+    }
+  ],
+  "corridors": [
+    {"id": "pipe-hormuz-india", "from": "me-gulf-hormuz", "to": "in-west-south", "label": "Hormuz -> West India Trunk", "mode": "sea", "chokepoint": "hormuz", "capacity": 85, "baseline_flow": 78, "transit_days": 4, "resources": ["crude_oil", "natural_gas_lng"], "upgradeable_by_pct": 30, "upgrade_label": "Fujairah-Oman Gulf Bypass Terminal (+30%)"},
+    {"id": "pipe-hormuz-malacca", "from": "me-gulf-hormuz", "to": "sea-penang-singapore", "label": "Hormuz -> Malacca Energy Main", "mode": "sea", "chokepoint": "hormuz", "capacity": 110, "baseline_flow": 102, "transit_days": 11, "resources": ["crude_oil", "natural_gas_lng"], "upgradeable_by_pct": 25, "upgrade_label": "East-West Pipeline + Oman Port (+25%)"},
+    {"id": "pipe-hormuz-suez-eu", "from": "me-gulf-hormuz", "to": "eu-rotterdam-eindhoven", "label": "Gulf -> Suez -> Europe", "mode": "sea", "chokepoint": "suez", "capacity": 70, "baseline_flow": 62, "transit_days": 16, "resources": ["crude_oil", "natural_gas_lng"], "upgradeable_by_pct": 35, "upgrade_label": "SUMED Parallel Pipeline Expansion (+35%)"},
+    {"id": "pipe-imec-india-eu", "from": "in-west-south", "to": "eu-rotterdam-eindhoven", "label": "IMEC India -> Gulf -> Europe Corridor", "mode": "rail", "chokepoint": "none", "capacity": 48, "baseline_flow": 28, "transit_days": 11, "resources": ["crude_oil", "grain_fertilizer", "mcu_silicon", "pcb_substrate", "gpu_advanced_logic", "iron_bauxite"], "upgradeable_by_pct": 60, "upgrade_label": "Full IMEC Rail-Port Multimodal Buildout (+60%)"},
+    {"id": "pipe-india-suez-eu", "from": "in-west-south", "to": "eu-rotterdam-eindhoven", "label": "Mumbai -> Suez -> Rotterdam", "mode": "sea", "chokepoint": "suez", "capacity": 75, "baseline_flow": 64, "transit_days": 17, "resources": ["crude_oil", "grain_fertilizer", "iron_bauxite", "mcu_silicon", "pcb_substrate"], "upgradeable_by_pct": 25, "upgrade_label": "Suez Double-Lane Convoy Upgrade (+25%)"},
+    {"id": "pipe-india-cape-eu", "from": "in-west-south", "to": "eu-rotterdam-eindhoven", "label": "India -> Cape of Good Hope -> Europe", "mode": "sea", "chokepoint": "none", "capacity": 55, "baseline_flow": 22, "transit_days": 29, "resources": ["crude_oil", "grain_fertilizer", "iron_bauxite", "mcu_silicon", "pcb_substrate"], "upgradeable_by_pct": 35, "upgrade_label": "Cape Bunker & Mega-Vessel Relay (+35%)"},
+    {"id": "pipe-tw-air-us", "from": "tw-hsinchu", "to": "us-west-gulf", "label": "Taiwan -> US Trans-Pacific GPU Air Bridge", "mode": "air", "chokepoint": "taiwan_strait", "capacity": 65, "baseline_flow": 61, "transit_days": 2, "resources": ["gpu_advanced_logic", "pcb_substrate"], "upgradeable_by_pct": 35, "upgrade_label": "Dual-Source Arizona/Texas CoWoS Line (+35%)"},
+    {"id": "pipe-tw-sea-sg", "from": "tw-hsinchu", "to": "sea-penang-singapore", "label": "Taiwan Strait -> Penang/Singapore OSAT", "mode": "sea", "chokepoint": "taiwan_strait", "capacity": 95, "baseline_flow": 88, "transit_days": 5, "resources": ["gpu_advanced_logic", "pcb_substrate", "mcu_silicon"], "upgradeable_by_pct": 30, "upgrade_label": "East-Coast Taiwan Direct Air-Sea Feeder (+30%)"},
+    {"id": "pipe-tw-air-india", "from": "tw-hsinchu", "to": "in-west-south", "label": "Taiwan -> Bengaluru/Chennai Direct Air", "mode": "air", "chokepoint": "taiwan_strait", "capacity": 42, "baseline_flow": 36, "transit_days": 2, "resources": ["gpu_advanced_logic", "pcb_substrate"], "upgradeable_by_pct": 50, "upgrade_label": "Direct Taipei-Bengaluru Freighter Capacity (+50%)"},
+    {"id": "pipe-krjp-tw", "from": "kr-jp-fab-belt", "to": "tw-hsinchu", "label": "Korea/Japan -> Taiwan HBM3E & ABF Feeder", "mode": "air", "chokepoint": "taiwan_strait", "capacity": 90, "baseline_flow": 85, "transit_days": 1, "resources": ["hbm_memory", "pcb_substrate", "gpu_advanced_logic"], "upgradeable_by_pct": 30, "upgrade_label": "Dedicated HBM3E Wafer Air Corridor (+30%)"},
+    {"id": "pipe-krjp-us", "from": "kr-jp-fab-belt", "to": "us-west-gulf", "label": "Korea/Japan -> US Pacific HBM/Wafer Link", "mode": "air", "chokepoint": "none", "capacity": 70, "baseline_flow": 58, "transit_days": 2, "resources": ["hbm_memory", "pcb_substrate", "gpu_advanced_logic"], "upgradeable_by_pct": 40, "upgrade_label": "US-Japan-Korea Fab Air Bridge (+40%)"},
+    {"id": "pipe-krjp-india", "from": "kr-jp-fab-belt", "to": "in-west-south", "label": "Korea/Japan -> India Memory/Substrate Air", "mode": "air", "chokepoint": "none", "capacity": 45, "baseline_flow": 31, "transit_days": 2, "resources": ["hbm_memory", "pcb_substrate", "gpu_advanced_logic"], "upgradeable_by_pct": 55, "upgrade_label": "India-Korea-Japan Semiconductor Express (+55%)"},
+    {"id": "pipe-krjp-sg", "from": "kr-jp-fab-belt", "to": "sea-penang-singapore", "label": "Korea/Japan -> Singapore Sea Trunk", "mode": "sea", "chokepoint": "malacca", "capacity": 80, "baseline_flow": 66, "transit_days": 7, "resources": ["hbm_memory", "pcb_substrate", "mcu_silicon"], "upgradeable_by_pct": 25, "upgrade_label": "Penang Deepwater Tech Terminal (+25%)"},
+    {"id": "pipe-eu-air-tw", "from": "eu-rotterdam-eindhoven", "to": "tw-hsinchu", "label": "Eindhoven -> Taiwan EUV Air Corridor", "mode": "air", "chokepoint": "taiwan_strait", "capacity": 50, "baseline_flow": 48, "transit_days": 2, "resources": ["euv_lithography", "mcu_silicon"], "upgradeable_by_pct": 30, "upgrade_label": "Second ASML High-NA Assembly Line (+30%)"},
+    {"id": "pipe-eu-air-us", "from": "eu-rotterdam-eindhoven", "to": "us-west-gulf", "label": "Europe -> US Trans-Atlantic EUV & IC", "mode": "air", "chokepoint": "none", "capacity": 55, "baseline_flow": 42, "transit_days": 1, "resources": ["euv_lithography", "mcu_silicon"], "upgradeable_by_pct": 35, "upgrade_label": "Trans-Atlantic High-NA Cargo Slots (+35%)"},
+    {"id": "pipe-eu-air-india", "from": "eu-rotterdam-eindhoven", "to": "in-west-south", "label": "Europe -> India Precision Hardware Air", "mode": "air", "chokepoint": "none", "capacity": 40, "baseline_flow": 25, "transit_days": 2, "resources": ["euv_lithography", "mcu_silicon"], "upgradeable_by_pct": 45, "upgrade_label": "EU-India Fab Equipment Corridor (+45%)"},
+    {"id": "pipe-cn-sg", "from": "cn-baotou-shenzhen", "to": "sea-penang-singapore", "label": "China -> Malacca/Singapore PCB & REO", "mode": "sea", "chokepoint": "malacca", "capacity": 120, "baseline_flow": 108, "transit_days": 5, "resources": ["rare_earths", "pcb_substrate", "mcu_silicon", "copper", "coal_uranium"], "upgradeable_by_pct": 25, "upgrade_label": "ASEAN Rail-Sea Multi-Port Feeder (+25%)"},
+    {"id": "pipe-cn-india", "from": "cn-baotou-shenzhen", "to": "in-west-south", "label": "China -> India Electronics & Copper Link", "mode": "sea", "chokepoint": "malacca", "capacity": 72, "baseline_flow": 63, "transit_days": 11, "resources": ["rare_earths", "pcb_substrate", "mcu_silicon", "copper"], "upgradeable_by_pct": 30, "upgrade_label": "Direct Chennai-Shenzhen Fast Feeder (+30%)"},
+    {"id": "pipe-cn-eu-rail", "from": "cn-baotou-shenzhen", "to": "eu-rotterdam-eindhoven", "label": "Eurasian Trans-Caspian Rail Corridor", "mode": "rail", "chokepoint": "none", "capacity": 45, "baseline_flow": 36, "transit_days": 15, "resources": ["rare_earths", "pcb_substrate", "mcu_silicon", "copper"], "upgradeable_by_pct": 45, "upgrade_label": "Middle Corridor Rail Electrification (+45%)"},
+    {"id": "pipe-cn-us-pacific", "from": "cn-baotou-shenzhen", "to": "us-west-gulf", "label": "Trans-Pacific Container Main", "mode": "sea", "chokepoint": "none", "capacity": 115, "baseline_flow": 98, "transit_days": 14, "resources": ["rare_earths", "pcb_substrate", "mcu_silicon", "copper"], "upgradeable_by_pct": 20, "upgrade_label": "West Coast Automated Port Throughput (+20%)"},
+    {"id": "pipe-sg-india", "from": "sea-penang-singapore", "to": "in-west-south", "label": "Malacca/Penang -> Chennai/Mumbai", "mode": "sea", "chokepoint": "malacca", "capacity": 95, "baseline_flow": 82, "transit_days": 5, "resources": ["gpu_advanced_logic", "hbm_memory", "pcb_substrate", "mcu_silicon", "rare_earths", "crude_oil", "copper"], "upgradeable_by_pct": 40, "upgrade_label": "Nicobar Transshipment Hub Bypass (+40%)"},
+    {"id": "pipe-sg-eu-suez", "from": "sea-penang-singapore", "to": "eu-rotterdam-eindhoven", "label": "Malacca -> Suez -> Rotterdam Main", "mode": "sea", "chokepoint": "suez", "capacity": 105, "baseline_flow": 96, "transit_days": 21, "resources": ["gpu_advanced_logic", "hbm_memory", "pcb_substrate", "mcu_silicon", "rare_earths", "crude_oil", "lithium"], "upgradeable_by_pct": 25, "upgrade_label": "Dual-Channel Suez + IMEC Split (+25%)"},
+    {"id": "pipe-sg-us-panama", "from": "sea-penang-singapore", "to": "us-west-gulf", "label": "SE Asia -> Panama -> US East/Gulf", "mode": "sea", "chokepoint": "panama", "capacity": 65, "baseline_flow": 58, "transit_days": 25, "resources": ["mcu_silicon", "pcb_substrate", "gpu_advanced_logic", "rare_earths"], "upgradeable_by_pct": 30, "upgrade_label": "Panama Water-Lock Reservoir Expansion (+30%)"},
+    {"id": "pipe-au-cn", "from": "au-pilbara", "to": "cn-baotou-shenzhen", "label": "Pilbara -> China Iron/Lithium/LNG Main", "mode": "sea", "chokepoint": "none", "capacity": 130, "baseline_flow": 118, "transit_days": 10, "resources": ["lithium", "iron_bauxite", "natural_gas_lng", "coal_uranium"], "upgradeable_by_pct": 25, "upgrade_label": "Pilbara Automated Bulk Berth (+25%)"},
+    {"id": "pipe-au-india", "from": "au-pilbara", "to": "in-west-south", "label": "Australia -> India Lithium/Coal/LNG Direct", "mode": "sea", "chokepoint": "none", "capacity": 70, "baseline_flow": 48, "transit_days": 11, "resources": ["lithium", "iron_bauxite", "natural_gas_lng", "coal_uranium"], "upgradeable_by_pct": 50, "upgrade_label": "India-Australia Critical Minerals Direct Line (+50%)"},
+    {"id": "pipe-au-krjp", "from": "au-pilbara", "to": "kr-jp-fab-belt", "label": "Australia -> Korea/Japan LNG & Lithium", "mode": "sea", "chokepoint": "none", "capacity": 85, "baseline_flow": 72, "transit_days": 11, "resources": ["lithium", "iron_bauxite", "natural_gas_lng", "coal_uranium"], "upgradeable_by_pct": 30, "upgrade_label": "Perth-Busan Direct Battery Mineral Line (+30%)"},
+    {"id": "pipe-sa-cn", "from": "sa-andes-brazil", "to": "cn-baotou-shenzhen", "label": "Andes/Brazil -> China Copper & Lithium", "mode": "sea", "chokepoint": "none", "capacity": 100, "baseline_flow": 89, "transit_days": 28, "resources": ["lithium", "copper", "iron_bauxite", "grain_fertilizer"], "upgradeable_by_pct": 25, "upgrade_label": "Chancay Mega-Port Pacific Direct (+25%)"},
+    {"id": "pipe-sa-us", "from": "sa-andes-brazil", "to": "us-west-gulf", "label": "South America -> US Copper/Lithium/Grain", "mode": "sea", "chokepoint": "panama", "capacity": 75, "baseline_flow": 62, "transit_days": 12, "resources": ["lithium", "copper", "iron_bauxite", "grain_fertilizer"], "upgradeable_by_pct": 30, "upgrade_label": "Pacific West-Coast Direct Mineral Route (+30%)"},
+    {"id": "pipe-sa-eu", "from": "sa-andes-brazil", "to": "eu-rotterdam-eindhoven", "label": "South America -> Europe Atlantic Bulk", "mode": "sea", "chokepoint": "none", "capacity": 80, "baseline_flow": 65, "transit_days": 16, "resources": ["lithium", "copper", "iron_bauxite", "grain_fertilizer"], "upgradeable_by_pct": 30, "upgrade_label": "Atlantic Green-Corridor Bulk Terminal (+30%)"},
+    {"id": "pipe-sa-india", "from": "sa-andes-brazil", "to": "in-west-south", "label": "South America -> India Cape Copper/Lithium", "mode": "sea", "chokepoint": "none", "capacity": 48, "baseline_flow": 30, "transit_days": 26, "resources": ["lithium", "copper", "iron_bauxite", "grain_fertilizer"], "upgradeable_by_pct": 45, "upgrade_label": "Direct Cape Mineral-Bulk Express (+45%)"},
+    {"id": "pipe-af-cn", "from": "af-katanga-south", "to": "cn-baotou-shenzhen", "label": "Africa -> China Cobalt/Copper Main", "mode": "sea", "chokepoint": "malacca", "capacity": 85, "baseline_flow": 78, "transit_days": 22, "resources": ["cobalt", "copper", "iron_bauxite"], "upgradeable_by_pct": 30, "upgrade_label": "Dar es Salaam-Katanga Heavy Rail (+30%)"},
+    {"id": "pipe-af-eu", "from": "af-katanga-south", "to": "eu-rotterdam-eindhoven", "label": "Lobito Corridor -> Atlantic -> Europe", "mode": "rail", "chokepoint": "none", "capacity": 55, "baseline_flow": 35, "transit_days": 16, "resources": ["cobalt", "copper", "iron_bauxite"], "upgradeable_by_pct": 50, "upgrade_label": "Lobito Atlantic Rail Full Capacity (+50%)"},
+    {"id": "pipe-af-india", "from": "af-katanga-south", "to": "in-west-south", "label": "East Africa -> West India Mineral Link", "mode": "sea", "chokepoint": "none", "capacity": 58, "baseline_flow": 36, "transit_days": 11, "resources": ["cobalt", "copper", "iron_bauxite"], "upgradeable_by_pct": 45, "upgrade_label": "Mombasa-Mumbai Battery Mineral Shuttle (+45%)"},
+    {"id": "pipe-us-eu", "from": "us-west-gulf", "to": "eu-rotterdam-eindhoven", "label": "US Gulf -> Europe LNG & Hardware Atlantic", "mode": "sea", "chokepoint": "none", "capacity": 95, "baseline_flow": 80, "transit_days": 10, "resources": ["crude_oil", "natural_gas_lng", "gpu_advanced_logic", "grain_fertilizer", "coal_uranium"], "upgradeable_by_pct": 30, "upgrade_label": "US Gulf LNG Liquefaction Train +30%"},
+    {"id": "pipe-us-india", "from": "us-west-gulf", "to": "in-west-south", "label": "US -> India Air/Sea GPU & LNG Corridor", "mode": "air", "chokepoint": "none", "capacity": 52, "baseline_flow": 38, "transit_days": 3, "resources": ["gpu_advanced_logic", "natural_gas_lng", "crude_oil", "grain_fertilizer"], "upgradeable_by_pct": 45, "upgrade_label": "US-India iCET Compute & Energy Corridor (+45%)"}
+  ]
+}

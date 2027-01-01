@@ -1,52 +1,523 @@
-/* Pipe-Web World Engine — lightweight strategy-map view. Scenario figures are illustrative, never telemetry. */
+/* Pipe-Web Monochrome Global Resource, GPU & Hydraulic Flow Engine
+ * Frostpunk / Strategy-map aesthetic: pure Black & White contrast, numbers on every region,
+ * water-in-pipes Max-Flow / Min-Cut bottleneck detection, Fastest/Widest/Resilient path ranking,
+ * 1-click Pipe Upgrade simulator, Hardware-Box BOM check, and in-app Almanac.
+ */
 (() => {
-"use strict";
-const root=document.getElementById("worldEngine");if(!root)return;
-const $=id=>root.querySelector("#"+id);
-const NS="http://www.w3.org/2000/svg";
-const palette={power:"#e8a34d",water:"#62b7cf",transport:"#b7a7e5",compute:"#d9d7c7",all:"#d8b27b"};
-const nodes=[
-{id:"north",name:"Northern energy hub",type:"power",x:175,y:116,role:"Generation",supply:"420 MW",demand:"280 MW",status:"estimated",detail:"Illustrative generation cluster; connect verified plant and grid data to measure supply."},
-{id:"west",name:"Western logistics",type:"transport",x:365,y:218,role:"Transport interchange",supply:"—",demand:"—",status:"unknown",detail:"Road and rail interchange. Import public network geometry to map real corridors."},
-{id:"central",name:"Central industrial zone",type:"compute",x:565,y:155,role:"Compute & industry",supply:"65 MW",demand:"100 MW",status:"estimated",detail:"Illustrative industrial demand node. Example shortfall is 35 MW, not a live measurement."},
-{id:"south",name:"Southern water works",type:"water",x:390,y:390,role:"Water treatment",supply:"72 ML/day",demand:"58 ML/day",status:"estimated",detail:"Illustrative water production and demand balance. No real utility telemetry is connected."},
-{id:"east",name:"Eastern demand district",type:"compute",x:760,y:310,role:"Population & services",supply:"—",demand:"—",status:"unknown",detail:"Demand location awaiting a verified source dataset."},
-{id:"storage",name:"Regional storage",type:"power",x:600,y:390,role:"Storage",supply:"120 MWh",demand:"—",status:"estimated",detail:"Illustrative storage capacity. State of charge and dispatch are not connected."}
-];
-const edges=[
-{a:"north",b:"west",type:"power",label:"Grid corridor",capacity:"500 MW",util:62,status:"estimated"},
-{a:"west",b:"central",type:"transport",label:"Freight corridor",capacity:"Unknown",util:null,status:"unknown"},
-{a:"central",b:"east",type:"compute",label:"Digital backbone",capacity:"Unknown",util:null,status:"unknown"},
-{a:"south",b:"west",type:"water",label:"Water transfer",capacity:"90 ML/day",util:71,status:"estimated"},
-{a:"south",b:"storage",type:"transport",label:"Service road",capacity:"Unknown",util:null,status:"unknown"},
-{a:"storage",b:"central",type:"power",label:"Distribution link",capacity:"160 MW",util:78,status:"estimated"},
-{a:"west",b:"east",type:"transport",label:"Regional route",capacity:"Unknown",util:null,status:"unknown"}
-];
-let active="all",selected="central",paused=false;
-const svg=el("svg",{viewBox:"0 0 900 520",role:"img","aria-label":"Schematic resource network map with production, transport, storage and demand nodes"});
-$("worldMap").appendChild(svg);
-function el(tag,attrs={},parent){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(parent)parent.appendChild(n);return n;}
-function html(tag,attrs={},parent){const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>{if(k==="className")n.className=v;else if(k==="text")n.textContent=v;else n.setAttribute(k,v);});if(parent)parent.appendChild(n);return n;}
-function visible(item){return active==="all"||item.type===active;}
-function draw(){
-svg.replaceChildren();
-const defs=el("defs",{},svg),grad=el("radialGradient",{id:"worldGlow"},defs);el("stop",{offset:"0%","stop-color":"#c88748","stop-opacity":".18"},grad);el("stop",{offset:"100%","stop-color":"#c88748","stop-opacity":"0"},grad);
-el("rect",{x:0,y:0,width:900,height:520,fill:"#10191c"},svg);
-el("rect",{x:0,y:0,width:900,height:520,fill:"url(#worldGlow)"},svg);
-for(let x=20;x<900;x+=40)el("path",{d:`M${x} 0V520`,stroke:"#9fb6b0","stroke-opacity":".055","stroke-width":1},svg);
-for(let y=20;y<520;y+=40)el("path",{d:`M0 ${y}H900`,stroke:"#9fb6b0","stroke-opacity":".055","stroke-width":1},svg);
-const land="M55 125 L150 55 260 75 315 145 285 225 355 270 320 355 235 440 120 395 75 300 35 215Z";
-el("path",{d:land,fill:"#34413d","fill-opacity":".58",stroke:"#8c9d8e","stroke-opacity":".32","stroke-width":2},svg);
-el("path",{d:"M420 50 L560 35 690 85 810 65 865 165 815 250 855 350 760 450 650 475 560 410 480 345 450 245Z",fill:"#293a39","fill-opacity":".55",stroke:"#8c9d8e","stroke-opacity":".32","stroke-width":2},svg);
-["M90 165Q200 105 300 190T390 340","M470 100Q600 35 780 130T830 360","M120 330Q220 260 320 340","M500 350Q620 270 790 360"].forEach(d=>el("path",{d,fill:"none",stroke:"#c4c7a2","stroke-opacity":".15","stroke-width":2,"stroke-dasharray":"3 9"},svg));
-edges.filter(visible).forEach((e,i)=>{const a=nodes.find(n=>n.id===e.a),b=nodes.find(n=>n.id===e.b);if(!a||!b)return;const c=palette[e.type];const path=el("path",{d:`M${a.x} ${a.y} Q${(a.x+b.x)/2} ${(a.y+b.y)/2-25} ${b.x} ${b.y}`,fill:"none",stroke:c,"stroke-width":e.util?3+e.util/55:2,"stroke-opacity":e.status==="unknown"?.35:.78,"stroke-dasharray":e.status==="unknown"?"5 8":"none","class":"world-route","data-edge":i},svg);if(e.status!=="unknown"&&!paused){el("circle",{r:3.5,fill:c,class:"world-particle"},svg).appendChild(el("animateMotion",{dur:(5+i%3)+"s",repeatCount:"indefinite",path:path.getAttribute("d")},null));}});
-nodes.filter(visible).forEach(n=>{const g=el("g",{class:"world-node"+(n.id===selected?" selected":""),tabindex:"0",role:"button","aria-label":n.name,"data-node":n.id},svg);el("circle",{cx:n.x,cy:n.y,r:35,fill:palette[n.type],"fill-opacity":".08",stroke:palette[n.type],"stroke-opacity":".22"},g);el("circle",{cx:n.x,cy:n.y,r:23,fill:"#182426",stroke:palette[n.type],"stroke-width":2},g);el("circle",{cx:n.x,cy:n.y,r:5,fill:palette[n.type]},g);el("text",{x:n.x,y:n.y+49,"text-anchor":"middle",fill:"#e5e5d8","font-size":12,"font-family":"Arial"},g).textContent=n.name;g.addEventListener("click",()=>select(n.id));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(n.id);}});});
-el("text",{x:24,y:28,fill:"#c5d0c5","font-size":10,"letter-spacing":2},svg).textContent="SCHEMATIC REGION / NOT TO SCALE";
-el("text",{x:24,y:496,fill:"#92a49e","font-size":10},svg).textContent="ILLUSTRATIVE SCENARIO · REPLACE WITH VERIFIED GEOSPATIAL DATA";
-}
-function select(id){selected=id;const n=nodes.find(x=>x.id===id);if(!n)return;root.querySelectorAll(".world-node").forEach(x=>x.classList.toggle("selected",x.dataset.node===id));if($("worldSelectedName"))$("worldSelectedName").textContent=n.name;if($("worldSelectedRole"))$("worldSelectedRole").textContent=n.role;if($("worldSelectedSupply"))$("worldSelectedSupply").textContent=n.supply;if($("worldSelectedDemand"))$("worldSelectedDemand").textContent=n.demand;if($("worldSelectedStatus"))$("worldSelectedStatus").textContent=n.status.toUpperCase();if($("worldSelectedDetail"))$("worldSelectedDetail").textContent=n.detail;const linked=edges.filter(e=>e.a===id||e.b===id);if($("worldSelectedRoutes"))$("worldSelectedRoutes").innerHTML=linked.length?linked.map(e=>'<div class="world-route-row"><span>'+e.label+'</span><b>'+e.capacity+'</b><small>'+e.status.toUpperCase()+(e.util===null?"":" · "+e.util+"% utilization")+'</small></div>').join(""):'<p>No connected routes in this scenario.</p>';}
-root.querySelectorAll("[data-world-layer]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.worldLayer;root.querySelectorAll("[data-world-layer]").forEach(x=>x.classList.toggle("active",x===b));draw();select(selected);}));
-$("worldPause").addEventListener("click",()=>{paused=!paused;$("worldPause").textContent=paused?"RESUME FLOW":"PAUSE FLOW";draw();select(selected);});
-$("worldReset").addEventListener("click",()=>{active="all";paused=false;root.querySelectorAll("[data-world-layer]").forEach(x=>x.classList.toggle("active",x.dataset.worldLayer==="all"));$("worldPause").textContent="PAUSE FLOW";draw();select("central");});
-draw();select(selected);
+  "use strict";
+  const root = document.getElementById("worldEngine");
+  if (!root || typeof window === "undefined") return;
+  const engine = window.PipeWebResourceEngine;
+  if (!engine) return;
+
+  const $ = (id) => root.querySelector("#" + id);
+  const NS = "http://www.w3.org/2000/svg";
+
+  const LENS_ORDER = ["all", "gpus_hardware", "energy", "critical_minerals", "food_water"];
+  const LENS_LABELS = {
+    all: "ALL RESOURCES",
+    gpus_hardware: "GPUs & HARDWARE",
+    energy: "ENERGY",
+    critical_minerals: "MINERALS",
+    food_water: "FOOD & WATER",
+  };
+
+  let network = null;
+  let activeLens = "all";
+  let selectedNodeId = "tw-hsinchu";
+  let sourceId = "tw-hsinchu";
+  let sinkId = "in-west-south";
+  let activeResource = "gpu_advanced_logic";
+  let paused = false;
+  let showNumbers = true;
+  let bottlenecksOnly = false;
+  let blockedChokepoints = [];
+  let upgradedPipes = {};
+
+  const mapBox = $("worldMap");
+  if (!mapBox) return;
+  const svg = el("svg", {
+    viewBox: "0 0 960 520",
+    role: "img",
+    "aria-label": "Monochrome global resource, GPU, and hydraulic pipe flow map",
+  });
+  mapBox.replaceChildren(svg);
+
+  function el(tag, attrs = {}, parent) {
+    const n = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, String(v)));
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function resourcesInLens(lens) {
+    if (!network) return [];
+    return (network.resource_catalog || []).filter((r) => lens === "all" || r.category === lens);
+  }
+
+  function nodePrimaryBadge(node) {
+    const resMap = node.resources || {};
+    if (activeResource !== "all" && resMap[activeResource]) {
+      return `${activeResource.replace(/_/g, " ").slice(0, 8).toUpperCase()} ${resMap[activeResource].approx}`;
+    }
+    const allowed = new Set(resourcesInLens(activeLens).map((r) => r.id));
+    for (const [rid, info] of Object.entries(resMap)) {
+      if (allowed.has(rid)) {
+        return info.approx;
+      }
+    }
+    const first = Object.values(resMap)[0];
+    return first ? first.approx : "HUB";
+  }
+
+  function drawWorldContinents() {
+    el("rect", { x: 0, y: 0, width: 960, height: 520, fill: "#070707" }, svg);
+    // Subtle monochrome cartographic graticule
+    for (let x = 40; x < 960; x += 60) {
+      el("path", { d: `M${x} 0V520`, stroke: "#ffffff", "stroke-opacity": ".05", "stroke-width": 1 }, svg);
+    }
+    for (let y = 40; y < 520; y += 60) {
+      el("path", { d: `M0 ${y}H960`, stroke: "#ffffff", "stroke-opacity": ".05", "stroke-width": 1 }, svg);
+    }
+    // Crisp minimalist monochrome continent silhouettes
+    const continents = [
+      "M75 95 L235 80 280 150 235 235 165 250 110 205 70 155Z", // North America
+      "M225 275 L315 280 340 345 295 450 255 460 235 375 215 315Z", // South America
+      "M410 95 L515 80 545 145 500 185 430 180 400 140Z", // Europe
+      "M415 205 L535 210 565 285 520 420 465 415 435 320 400 265Z", // Africa
+      "M535 110 L765 95 855 155 835 245 755 295 660 290 565 245 530 175Z", // Asia + Middle East + India
+      "M755 355 L865 350 885 425 820 455 750 425Z", // Australia
+    ];
+    continents.forEach((d) =>
+      el(
+        "path",
+        {
+          d,
+          fill: "#141414",
+          stroke: "#525252",
+          "stroke-width": 1.3,
+        },
+        svg
+      )
+    );
+  }
+
+  function renderAll() {
+    if (!network) return;
+    svg.replaceChildren();
+    drawWorldContinents();
+
+    const flowRes = engine.computeMaxFlowMinCut(network, {
+      source: sourceId,
+      sink: sinkId,
+      resource: activeResource,
+      blockedChokepoints,
+      upgradedPipes,
+    });
+    const ranked = engine.rankResourcePaths(network, {
+      source: sourceId,
+      sink: sinkId,
+      resource: activeResource,
+      blockedChokepoints,
+      upgradedPipes,
+    });
+    const upgrades = engine.recommendPipeUpgrades(network, {
+      source: sourceId,
+      sink: sinkId,
+      resource: activeResource,
+      blockedChokepoints,
+    });
+
+    const nodeById = new Map((network.nodes || []).map((n) => [n.id, n]));
+    const flowById = new Map(flowRes.edge_flows.map((e) => [e.id, e]));
+    const activeEdges = engine.filterCorridors(network, {
+      resource: activeResource,
+      blockedChokepoints,
+      upgradedPipes,
+    });
+
+    // Update monochrome HUD
+    if ($("worldHudFlow")) $("worldHudFlow").textContent = `${flowRes.max_flow} units`;
+    if ($("worldHudBottlenecks")) $("worldHudBottlenecks").textContent = String(flowRes.bottleneck_pipes.length);
+    if ($("worldHudFastest")) $("worldHudFastest").textContent = ranked.fastest ? `${ranked.fastest.total_days}d` : "SEVERED";
+    if ($("worldHudWidest")) $("worldHudWidest").textContent = ranked.widest ? `${ranked.widest.bottleneck_capacity} cap` : "0";
+
+    // Draw pipes (width = capacity; dashed bright white = Min-Cut bottleneck)
+    activeEdges.forEach((c, idx) => {
+      const a = nodeById.get(c.from);
+      const b = nodeById.get(c.to);
+      if (!a || !b) return;
+      const f = flowById.get(c.id);
+      const isBottleneck = Boolean(f && f.is_bottleneck);
+      const isFlowing = Boolean(f && f.flow > 0);
+      if (bottlenecksOnly && !isBottleneck && !isFlowing) return;
+
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2 - (idx % 2 === 0 ? 22 : -18);
+      const d = `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
+      const width = Math.max(1.2, Math.min(6.5, c.effective_capacity / 22));
+
+      el(
+        "path",
+        {
+          d,
+          fill: "none",
+          stroke: isBottleneck ? "#ffffff" : isFlowing ? "#d4d4d4" : "#4a4a4a",
+          "stroke-width": isBottleneck ? width + 1.2 : width,
+          "stroke-opacity": isBottleneck ? "1" : isFlowing ? ".88" : ".42",
+          class: "world-route" + (isBottleneck ? " is-bottleneck" : ""),
+        },
+        svg
+      );
+
+      if (isFlowing && !paused) {
+        const dot = el("circle", { r: isBottleneck ? 3.8 : 2.6, fill: "#ffffff" }, svg);
+        dot.appendChild(
+          el("animateMotion", {
+            dur: `${Math.max(1.8, Math.min(6, Number(c.transit_days || 6) * 0.35))}s`,
+            repeatCount: "indefinite",
+            path: d,
+          })
+        );
+      }
+
+      if (showNumbers && (isBottleneck || isFlowing)) {
+        const labelText = isBottleneck
+          ? `BOTTLENECK ${f.flow}/${f.capacity}`
+          : `${f.flow}/${f.capacity} · ${c.transit_days}d`;
+        el(
+          "text",
+          {
+            x: mx,
+            y: my - 4,
+            "text-anchor": "middle",
+            fill: isBottleneck ? "#ffffff" : "#bdbdbd",
+            "font-size": isBottleneck ? 9 : 8,
+            "font-family": "monospace",
+            "font-weight": isBottleneck ? "700" : "400",
+          },
+          svg
+        ).textContent = labelText;
+      }
+    });
+
+    // Draw nodes with clean Frostpunk / AoE numeric resource badges
+    (network.nodes || []).forEach((n) => {
+      const isSrc = n.id === sourceId;
+      const isSink = n.id === sinkId;
+      const isSel = n.id === selectedNodeId;
+      const g = el(
+        "g",
+        {
+          class: "world-node" + (isSel ? " selected" : ""),
+          tabindex: "0",
+          role: "button",
+          "aria-label": n.name,
+          "data-node": n.id,
+        },
+        svg
+      );
+      el(
+        "circle",
+        {
+          cx: n.x,
+          cy: n.y,
+          r: isSrc || isSink ? 19 : 14,
+          fill: isSrc ? "#ffffff" : "#0e0e0e",
+          stroke: "#ffffff",
+          "stroke-width": isSel || isSrc || isSink ? 2.2 : 1.1,
+          class: "node-ring",
+        },
+        g
+      );
+      el(
+        "circle",
+        {
+          cx: n.x,
+          cy: n.y,
+          r: 4,
+          fill: isSrc ? "#080808" : "#ffffff",
+        },
+        g
+      );
+      el(
+        "text",
+        {
+          x: n.x,
+          y: n.y + 30,
+          "text-anchor": "middle",
+          fill: "#f5f5f5",
+          "font-size": 9.5,
+          "font-family": "monospace",
+          "font-weight": isSrc || isSink ? "700" : "500",
+        },
+        g
+      ).textContent = n.region.toUpperCase();
+
+      if (showNumbers) {
+        const badge = nodePrimaryBadge(n);
+        el(
+          "text",
+          {
+            x: n.x,
+            y: n.y - 23,
+            "text-anchor": "middle",
+            fill: "#ffffff",
+            "font-size": 8.5,
+            "font-family": "monospace",
+          },
+          g
+        ).textContent = badge;
+      }
+
+      g.addEventListener("click", () => {
+        selectedNodeId = n.id;
+        renderAll();
+      });
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectedNodeId = n.id;
+          renderAll();
+        }
+      });
+    });
+
+    el("text", { x: 18, y: 24, fill: "#d4d4d4", "font-size": 9.5, "font-family": "monospace", "letter-spacing": 1.6 }, svg).textContent =
+      `MONOCHROME FLOW ATLAS · ${LENS_LABELS[activeLens]} · HOTKEYS: [L] LENS [R] NUMBERS [B] BOTTLENECKS`;
+    el("text", { x: 18, y: 504, fill: "#8c8c8c", "font-size": 9, "font-family": "monospace" }, svg).textContent =
+      "PIPE WIDTH = CAPACITY · DASHED = MIN-CUT BOTTLENECK · ~ APPROX ON MAP, EXACT CITATIONS IN INSPECTOR & ALMANAC";
+
+    renderInspector(nodeById.get(selectedNodeId), flowRes, ranked, upgrades);
+    renderPathAndHardwarePanels(ranked, upgrades);
+  }
+
+  function renderInspector(node, flowRes, ranked, upgrades) {
+    if (!node) return;
+    if ($("worldSelectedName")) $("worldSelectedName").textContent = node.name;
+    if ($("worldSelectedRole")) $("worldSelectedRole").textContent = `${node.region} · ${node.role.replace(/_/g, " ")}`;
+    if ($("worldSelectedStatus")) $("worldSelectedStatus").textContent = flowRes.status.toUpperCase();
+    if ($("worldSelectedSupply")) $("worldSelectedSupply").textContent = `${Object.keys(node.resources || {}).length} resources`;
+    if ($("worldSelectedDemand")) $("worldSelectedDemand").textContent = `${flowRes.max_flow} max flow`;
+
+    const resEntries = Object.entries(node.resources || {});
+    if ($("worldSelectedDetail")) {
+      $("worldSelectedDetail").innerHTML = resEntries.length
+        ? resEntries
+            .map(
+              ([rid, r]) =>
+                `<div class="world-route-row"><span>${escapeHtml(rid.replace(/_/g, " ").toUpperCase())}</span><b>${escapeHtml(r.approx)}</b><small>Cited: ${escapeHtml(r.exact_cited)} ${escapeHtml(r.unit)} (±${escapeHtml(r.uncertainty_pct)}%, ${escapeHtml(r.year)} · ${escapeHtml(r.source)})</small></div>`
+            )
+            .join("")
+        : "Transit hub — click origin/destination above to analyze pipe flows.";
+    }
+
+    const routesBox = $("worldSelectedRoutes");
+    if (routesBox) {
+      if (!upgrades.recommendations.length) {
+        routesBox.innerHTML = `<p>No active Min-Cut bottleneck upgrades (${flowRes.status}).</p>`;
+      } else {
+        routesBox.innerHTML = upgrades.recommendations
+          .map((u) => {
+            const isUp = Boolean(upgradedPipes[u.pipe_id]);
+            return `<div class="world-route-row">
+              <span>${escapeHtml(u.label)}</span>
+              <b>+${escapeHtml(u.flow_gain)} MAX FLOW (${escapeHtml(u.base_max_flow)} → ${escapeHtml(u.upgraded_max_flow)})</b>
+              <small>${escapeHtml(u.upgrade_label)}</small>
+              <button type="button" class="world-upgrade-btn${isUp ? " active" : ""}" data-upgrade-pipe="${escapeHtml(u.pipe_id)}" data-upgrade-pct="${escapeHtml(u.boost_pct)}">${isUp ? "✓ UPGRADE ACTIVE (RESET)" : `SIMULATE +${escapeHtml(u.boost_pct)}% PIPE WIDENING`}</button>
+            </div>`;
+          })
+          .join("");
+        routesBox.querySelectorAll("[data-upgrade-pipe]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-upgrade-pipe");
+            const pct = Number(btn.getAttribute("data-upgrade-pct") || 30);
+            if (upgradedPipes[pid]) {
+              delete upgradedPipes[pid];
+            } else {
+              upgradedPipes[pid] = pct;
+            }
+            renderAll();
+          });
+        });
+      }
+    }
+  }
+
+  function renderPathAndHardwarePanels(ranked) {
+    const pathEl = $("worldPathCompare");
+    if (pathEl) {
+      if (!ranked.fastest) {
+        pathEl.innerHTML = "<p>All corridors severed under current chokepoint outage. Unblock a chokepoint or add a bypass.</p>";
+      } else {
+        const cards = [
+          ["FASTEST PATH (MIN DAYS)", ranked.fastest],
+          ["WIDEST PIPE (MAX CAPACITY)", ranked.widest],
+          ["MOST RESILIENT (LOWEST CHOKEPOINT RISK)", ranked.most_resilient],
+        ];
+        pathEl.innerHTML = cards
+          .map(
+            ([title, p]) =>
+              `<div class="world-route-row"><span>${title}</span><b>${p.total_days} days · ${p.bottleneck_capacity} cap · ${p.risk_exposure} chokepoints</b><small>${escapeHtml(p.labels.join(" → "))}</small></div>`
+          )
+          .join("");
+      }
+    }
+
+    const hwEl = $("worldHardwareCheck");
+    if (hwEl) {
+      const sampleBom = [
+        { name: "AI GPU 3nm Accelerator Die", quantity: 1 },
+        { name: "HBM3E 12-Hi Memory Stack", quantity: 8 },
+        { name: "ABF Interposer & 16-Layer PCB", quantity: 1 },
+        { name: "Copper Vapor Chamber Heatsink", quantity: 1 },
+        { name: "GaN Power VRM & Rare Earth Cooling Fan", quantity: 2 },
+      ];
+      const evalRes = engine.evaluateHardwareBomAvailability(network, sampleBom, {
+        destination: sinkId,
+        blockedChokepoints,
+      });
+      hwEl.innerHTML =
+        `<div class="world-route-row"><span>HARDWARE-BOX DESIGN CHECK -> ${escapeHtml(sinkId.toUpperCase())}</span><b>${escapeHtml(evalRes.verdict)} (${evalRes.overall_availability_score}/100)</b><small>Live contract: ${escapeHtml(evalRes.contract)}</small></div>` +
+        evalRes.components
+          .map(
+            (c) =>
+              `<div class="world-route-row"><span>${escapeHtml(c.component)} (x${c.quantity})</span><b>${escapeHtml(c.status)} · ${c.availability_score}/100</b><small>Resources: ${escapeHtml(c.mapped_resources.join(", "))}</small></div>`
+          )
+          .join("");
+    }
+
+    const almEl = $("worldAlmanac");
+    if (almEl && !almEl.dataset.populated) {
+      almEl.dataset.populated = "1";
+      almEl.innerHTML = (network.almanac_sources || [])
+        .map(
+          (s) =>
+            `<div class="world-route-row"><span>${escapeHtml(s.name)}</span><small>${escapeHtml(s.scope)}</small></div>`
+        )
+        .join("");
+    }
+  }
+
+  function populateSelectors() {
+    const srcSel = $("worldSourceSel");
+    const dstSel = $("worldSinkSel");
+    const resSel = $("worldResourceSel");
+    if (srcSel && dstSel) {
+      const opts = (network.nodes || [])
+        .map((n) => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)}</option>`)
+        .join("");
+      srcSel.innerHTML = opts;
+      dstSel.innerHTML = opts;
+      srcSel.value = sourceId;
+      dstSel.value = sinkId;
+      srcSel.addEventListener("change", () => {
+        sourceId = srcSel.value;
+        selectedNodeId = sourceId;
+        upgradedPipes = {};
+        renderAll();
+      });
+      dstSel.addEventListener("change", () => {
+        sinkId = dstSel.value;
+        upgradedPipes = {};
+        renderAll();
+      });
+    }
+    if (resSel) {
+      resSel.innerHTML =
+        '<option value="all">All Resources (Combined Pipes)</option>' +
+        (network.resource_catalog || [])
+          .map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`)
+          .join("");
+      resSel.value = activeResource;
+      resSel.addEventListener("change", () => {
+        activeResource = resSel.value;
+        upgradedPipes = {};
+        renderAll();
+      });
+    }
+
+    root.querySelectorAll("[data-world-choke]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        blockedChokepoints = Array.from(root.querySelectorAll("[data-world-choke]:checked")).map(
+          (x) => x.getAttribute("data-world-choke")
+        );
+        renderAll();
+      });
+    });
+
+    root.querySelectorAll("[data-world-layer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeLens = btn.getAttribute("data-world-layer") || "all";
+        root.querySelectorAll("[data-world-layer]").forEach((x) => x.classList.toggle("active", x === btn));
+        renderAll();
+      });
+    });
+
+    if ($("worldPause")) {
+      $("worldPause").addEventListener("click", () => {
+        paused = !paused;
+        $("worldPause").textContent = paused ? "RESUME FLOW" : "PAUSE FLOW";
+        renderAll();
+      });
+    }
+    if ($("worldReset")) {
+      $("worldReset").addEventListener("click", () => {
+        activeLens = "all";
+        paused = false;
+        showNumbers = true;
+        bottlenecksOnly = false;
+        blockedChokepoints = [];
+        upgradedPipes = {};
+        root.querySelectorAll("[data-world-choke]").forEach((cb) => {
+          cb.checked = false;
+        });
+        root.querySelectorAll("[data-world-layer]").forEach((x) =>
+          x.classList.toggle("active", x.getAttribute("data-world-layer") === "all")
+        );
+        if ($("worldPause")) $("worldPause").textContent = "PAUSE FLOW";
+        renderAll();
+      });
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === "l") {
+        activeLens = LENS_ORDER[(LENS_ORDER.indexOf(activeLens) + 1) % LENS_ORDER.length];
+        root.querySelectorAll("[data-world-layer]").forEach((x) =>
+          x.classList.toggle("active", x.getAttribute("data-world-layer") === activeLens)
+        );
+        renderAll();
+      } else if (k === "r") {
+        showNumbers = !showNumbers;
+        renderAll();
+      } else if (k === "b") {
+        bottlenecksOnly = !bottlenecksOnly;
+        renderAll();
+      }
+    });
+  }
+
+  fetch("data/global-resource-network.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
+    .then((data) => {
+      network = data;
+      populateSelectors();
+      renderAll();
+    })
+    .catch(() => {
+      if ($("worldSelectedDetail")) {
+        $("worldSelectedDetail").textContent =
+          "Load Pipe-Web over HTTP (e.g., python -m http.server) to fetch data/global-resource-network.json.";
+      }
+    });
 })();
