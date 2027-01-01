@@ -37,6 +37,7 @@ jobs:
           node --check src/feeds/recorder.js
           node --check src/ui/landing.js
           node --check src/routing/disruption.js
+          node --check src/routing/resource-flow-engine.js
           node --check src/ui/disruption-panel.js
           node --check src/map/webgl-layer.js
           node --check scripts/build_pmtiles.mjs
@@ -57,6 +58,7 @@ jobs:
           node tests/disruption-ui-and-webgl.test.cjs
           node tests/chaos-fuzz.test.cjs
           node tests/map-clarity-fixes.test.cjs
+          node tests/resource-flow-engine.test.cjs
       - name: Verify application entry points
         run: |
           test -s coverage-gaps.js
