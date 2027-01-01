@@ -550,7 +550,7 @@ function route(){
 $("menuToggle").addEventListener("click",()=>openMenu($("landingMenu").hidden));
 $("settingsToggle").addEventListener("click",()=>openSettings($("landingSettings").hidden));
 $("screenshotBtn").addEventListener("click",()=>state.map&&state.map.setView([22,15],2,{animate:true}));
-$("layerTray").addEventListener("click",event=>{const button=event.target.closest(".layer-pill");if(button)setLayer(button.dataset.layer);});
+$("layerTray").addEventListener("click",event=>{const button=event.target.closest(".layer-pill");if(!button)return;if(button.dataset.strategicRoute){window.dispatchEvent(new CustomEvent("pipeweb:strategic-route",{detail:{group:button.dataset.strategicRoute,button}}));return;}if(button.dataset.layer){document.querySelectorAll("#layerTray [data-strategic-route]").forEach(b=>b.classList.remove("active"));window.dispatchEvent(new CustomEvent("pipeweb:clear-strategic-route"));setLayer(button.dataset.layer);}});
 $("layerSheetBackdrop").addEventListener("click",closeLayerSheet);
 $("mobileLayersToggle").addEventListener("click",()=>{$("layerSheet").hidden=false;$("layerSheetBackdrop").hidden=false;});
 document.addEventListener("click",event=>{if(!event.target.closest("#landingMenu,#menuToggle"))openMenu(false);if(!event.target.closest("#landingSettings,#settingsToggle"))openSettings(false);});
@@ -559,38 +559,58 @@ if(window.PipeWebAircraft&&typeof window.PipeWebAircraft.subscribe==="function")
 if(window.PipeWebMaritime&&typeof window.PipeWebMaritime.subscribe==="function")window.PipeWebMaritime.subscribe(handleMaritimeUpdate);
 let activeResourceLens="all";
 state.resourceNetwork=null;
+state.hubMarkers=new Map();
 const hubShortLabels={
  "us-west-gulf":"US HUB",
- "sa-andes-brazil":"CHILE / SA",
+ "sa-andes-brazil":"CHILE / ANDES",
+ "br-santos-carajas":"BRAZIL",
  "eu-rotterdam-eindhoven":"EUROPE · ASML",
- "af-katanga-south":"DRC / AFRICA",
+ "eg-suez-eastmed":"SUEZ / EGYPT",
+ "wa-guinea-nigeria":"WEST AFRICA",
+ "af-katanga-south":"DRC / S.AFRICA",
  "me-gulf-hormuz":"IRAN / GULF",
+ "kz-central-asia":"CENTRAL ASIA",
+ "ru-arctic-ural":"ARCTIC / URAL",
  "in-west-south":"INDIA",
  "cn-baotou-shenzhen":"CHINA",
  "tw-hsinchu":"TAIWAN",
- "kr-jp-fab-belt":"KOREA · JAPAN",
- "sea-penang-singapore":"SE ASIA / SG",
+ "kr-jp-fab-belt":"S. KOREA",
+ "jp-tokyo-kyushu":"JAPAN",
+ "sea-penang-singapore":"SINGAPORE / MY",
+ "id-jakarta-sulawesi":"INDONESIA",
  "au-pilbara":"AUSTRALIA"
 };
 const hubBadgeOffsets={
- "me-gulf-hormuz":[-22,-22],
- "in-west-south":[-14,18],
- "cn-baotou-shenzhen":[-34,-20],
- "kr-jp-fab-belt":[46,-32],
- "tw-hsinchu":[48,14],
- "sea-penang-singapore":[22,22]
+ "sa-andes-brazil":[-28,6],
+ "br-santos-carajas":[30,-8],
+ "eg-suez-eastmed":[-16,-14],
+ "me-gulf-hormuz":[16,14],
+ "kz-central-asia":[0,-18],
+ "ru-arctic-ural":[0,-14],
+ "in-west-south":[-18,22],
+ "cn-baotou-shenzhen":[-34,-18],
+ "kr-jp-fab-belt":[6,-30],
+ "jp-tokyo-kyushu":[46,-8],
+ "tw-hsinchu":[42,18],
+ "sea-penang-singapore":[-20,16],
+ "id-jakarta-sulawesi":[28,22]
 };
 function buildLocationPopupHtml(node,matchingEntries){
- const resItems=matchingEntries.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"%)</small></li>").join("");
+ const resItems=matchingEntries.slice(0,5).map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+")</small></li>").join("");
  const reserves=Array.isArray(node.storage_reserves)?node.storage_reserves:[];
  const storageHtml=reserves.length
   ? '<div class="popup-section"><h5>STORAGE &amp; RESERVE AREAS</h5><ul>'+reserves.map(r=>"<li><b>"+esc(r.facility)+"</b> — "+esc(r.capacity)+" <span class=\"popup-pill\">~"+esc(r.days_cover)+"d COVER</span></li>").join("")+"</ul></div>"
   : "";
  const ld=node.loss_and_damage||null;
+ const haz=node.deepmap_hazard||null;
+ const dc=node.datacenter_profile||null;
  const lossHtml=ld
   ? '<div class="popup-section"><h5>LOSS, DAMAGE &amp; CRISIS PREVENTION</h5><div class="popup-meta-row"><span>EXPOSURE: <b>'+esc(ld.crisis_exposure)+'</b></span><span>TRANSIT LOSS: <b>~'+esc(ld.transit_loss_pct)+'%</b></span></div><p class="popup-risk">'+esc(ld.primary_risk)+'</p><ul class="popup-prev">'+(ld.prevention_measures||[]).slice(0,2).map(m=>"<li>"+esc(m)+"</li>").join("")+"</ul></div>"
   : "";
- return '<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><div class="popup-coords">'+esc(Number(node.lat).toFixed(1))+'°, '+esc(Number(node.lon).toFixed(1))+'° · '+esc(node.region.toUpperCase())+'</div>'+(resItems?'<div class="popup-section"><h5>KEY RESOURCES</h5><ul>'+resItems+'</ul></div>':"")+storageHtml+lossHtml+'<a href="#worldEngine" data-focus-node="'+esc(node.id)+'">ANALYZE FLOW, STORAGE &amp; LOSS →</a></div>';
+ const repoHtml=(haz||dc)
+  ? '<div class="popup-section"><h5>LINKED REPOS (DEEPMAP · HYDRO-GLANCE · DC-PLANNER)</h5><div class="popup-meta-row">'+(haz?'<span>HAZARD: <b>'+esc(haz.hazard_index)+'/100 ('+esc(haz.seismic_risk)+')</b></span>':'')+(dc?'<span>AI GRID: <b>'+esc(dc.power_gw)+' GW</b></span>':'')+'</div><div class="popup-live-hydro" data-hydro-lat="'+esc(node.lat)+'" data-hydro-lon="'+esc(node.lon)+'">Hydro-Glance live weather/river check loading…</div></div>'
+  : "";
+ return '<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><div class="popup-coords">'+esc(Number(node.lat).toFixed(1))+'°, '+esc(Number(node.lon).toFixed(1))+'° · '+esc(node.region.toUpperCase())+'</div>'+(resItems?'<div class="popup-section"><h5>KEY RESOURCES</h5><ul>'+resItems+'</ul></div>':"")+storageHtml+lossHtml+repoHtml+'<div class="popup-cta-row"><button type="button" class="popup-sim-btn" data-sim-node="'+esc(node.id)+'">SIMULATE FLOW &amp; LOSS →</button><button type="button" class="popup-dc-btn" data-dc-node="'+esc(node.id)+'">DATA CENTER AUDIT</button></div></div>';
 }
 function renderLandingResourceOverlay(lens){
  activeResourceLens=lens||"all";
@@ -598,6 +618,7 @@ function renderLandingResourceOverlay(lens){
   state.map.removeLayer(state.resourceOverlay);
  }
  state.resourceOverlay=null;
+ state.hubMarkers=new Map();
  if(activeResourceLens==="off"||!state.resourceNetwork||!state.map||!window.L)return;
  const data=state.resourceNetwork;
  const catalogById=new Map((data.resource_catalog||[]).map(r=>[r.id,r]));
@@ -606,17 +627,21 @@ function renderLandingResourceOverlay(lens){
   if(typeof node.lat!=="number"||typeof node.lon!=="number")return;
   const allEntries=Object.entries(node.resources||{});
   const reserves=Array.isArray(node.storage_reserves)?node.storage_reserves:[];
+  const haz=node.deepmap_hazard||null;
   let matching=allEntries;
-  if(activeResourceLens!=="all"&&activeResourceLens!=="storage"){
+  if(activeResourceLens!=="all"&&activeResourceLens!=="storage"&&activeResourceLens!=="hazards"){
    matching=allEntries.filter(([k])=>{const meta=catalogById.get(k);return meta&&meta.category===activeResourceLens;});
   }
   if(activeResourceLens==="storage"&&!reserves.length)return;
-  if(activeResourceLens!=="storage"&&!matching.length)return;
+  if(activeResourceLens==="hazards"&&!haz)return;
+  if(activeResourceLens!=="storage"&&activeResourceLens!=="hazards"&&!matching.length)return;
   const shortTitle=hubShortLabels[node.id]||node.region;
   let badgeSub="";
   if(activeResourceLens==="storage"){
    const minCover=Math.min(...reserves.map(r=>Number(r.days_cover||0)));
    badgeSub="~"+minCover+"d RESERVE · "+reserves.length+" SITES";
+  }else if(activeResourceLens==="hazards"){
+   badgeSub="HAZ "+haz.hazard_index+"/100 · "+haz.seismic_risk;
   }else{
    const lead=matching[0];
    const extraCount=matching.length>1?" +"+(matching.length-1):"";
@@ -626,17 +651,20 @@ function renderLandingResourceOverlay(lens){
   const style=' style="--bx:'+offset[0]+'px;--by:'+offset[1]+'px"';
   const html='<div class="pipeweb-res-badge"'+style+'><strong>'+esc(shortTitle)+'</strong><span>'+esc(badgeSub)+'</span></div>';
   const icon=L.divIcon({className:"pipeweb-res-icon",html,iconSize:[0,0]});
-  const popup=buildLocationPopupHtml(node,activeResourceLens==="storage"?allEntries.slice(0,3):matching);
-  const marker=L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup,{className:"pipeweb-dark-popup",maxWidth:360,autoPanPaddingTopLeft:[16,76],autoPanPaddingBottomRight:[16,120]}).addTo(group);
+  const popup=buildLocationPopupHtml(node,(activeResourceLens==="storage"||activeResourceLens==="hazards")?allEntries.slice(0,4):matching);
+  const marker=L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup,{className:"pipeweb-dark-popup",maxWidth:370,autoPanPaddingTopLeft:[16,76],autoPanPaddingBottomRight:[16,120]}).addTo(group);
   marker.on("mouseover",function(){if(!this.isPopupOpen())this.openPopup();});
   marker.on("popupopen",function(e){
-   const link=e.popup.getElement()?.querySelector("[data-focus-node]");
-   if(link){
-    link.addEventListener("click",()=>{
-     window.dispatchEvent(new CustomEvent("pipeweb:focus-node",{detail:{nodeId:node.id}}));
-    });
-   }
+   const rootEl=e.popup.getElement();
+   if(!rootEl)return;
+   const simBtn=rootEl.querySelector("[data-sim-node]");
+   if(simBtn)simBtn.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("pipeweb:open-studio",{detail:{tab:"flow",nodeId:node.id}})));
+   const dcBtn=rootEl.querySelector("[data-dc-node]");
+   if(dcBtn)dcBtn.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("pipeweb:open-studio",{detail:{tab:"datacenter",nodeId:node.id}})));
+   const hydroEl=rootEl.querySelector("[data-hydro-lat]");
+   if(hydroEl)window.dispatchEvent(new CustomEvent("pipeweb:hydrate-hydro",{detail:{el:hydroEl,lat:node.lat,lon:node.lon,nodeId:node.id}}));
   });
+  state.hubMarkers.set(node.id,marker);
  });
  state.resourceOverlay=group;
 }
@@ -648,6 +676,7 @@ function loadLandingResourceOverlay(){
    if(!data||!Array.isArray(data.nodes)||!state.map)return;
    state.resourceNetwork=data;
    renderLandingResourceOverlay(activeResourceLens);
+   window.dispatchEvent(new CustomEvent("pipeweb:network-ready",{detail:{network:data}}));
   })
   .catch(()=>{});
 }
@@ -667,5 +696,25 @@ if($("bwToggleBtn")){
   toast(enabled?"Monochrome B&W Atlas enabled":"Color map mode enabled");
  });
 }
-wireSettingsPopover();syncMobileLayers();if(!initMap())return;loadLandingResourceOverlay();setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();
+window.PipeWebLanding={
+ getMap:()=>state.map,
+ getNetwork:()=>state.resourceNetwork,
+ clearRibbons:clearRibbonLayers,
+ toast,
+ status:setFeedState,
+ setResourceLens:(lens)=>{
+  if($("landingResourceBar"))$("landingResourceBar").querySelectorAll(".res-pill").forEach(b=>b.classList.toggle("active",b.dataset.resLens===lens));
+  renderLandingResourceOverlay(lens);
+ },
+ focusHub:(nodeId)=>{
+  const data=state.resourceNetwork;
+  if(!data||!state.map)return;
+  const node=(data.nodes||[]).find(n=>n.id===nodeId);
+  if(!node)return;
+  state.map.flyTo([node.lat,node.lon],Math.max(3,state.map.getZoom()),{duration:.6});
+  const m=state.hubMarkers.get(nodeId);
+  if(m)setTimeout(()=>m.openPopup(),450);
+ }
+};
+wireSettingsPopover();syncMobileLayers();if(!initMap())return;loadLandingResourceOverlay();setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active&&active.dataset.layer)scheduleRender(active.dataset.layer,false);});route();
 })();

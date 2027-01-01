@@ -511,6 +511,96 @@
     };
   }
 
+  function evaluateDataCenterSite(network, hubId, { blockedChokepoints = [] } = {}) {
+    const node = (network.nodes || []).find((n) => n.id === hubId);
+    if (!node) throw new Error(`Unknown hub: ${hubId}`);
+    const dc = node.datacenter_profile || { power_gw: 1, cooling_score: 65, water_stress: "MODERATE", grid_redundancy: 70, siting_notes: "" };
+    const haz = node.deepmap_hazard || { hazard_index: 50, seismic_risk: "MODERATE", wildfire_risk: "MODERATE", terrain: "Mixed", notes: "" };
+    const reserves = Array.isArray(node.storage_reserves) ? node.storage_reserves : [];
+    const minReserveDays = reserves.length ? Math.min(...reserves.map((r) => Number(r.days_cover || 30))) : 30;
+
+    // Evaluate AI GPU + HBM + PCB hardware availability into this hub via Hardware-Box bridge
+    const dcBom = [
+      { name: "AI GPU 3nm Accelerator Cluster", quantity: 8 },
+      { name: "HBM3E High-Bandwidth Memory", quantity: 32 },
+      { name: "Optical Fiber Transceiver & Switch", quantity: 16 },
+      { name: "Industrial Power Supply Transformer", quantity: 4 },
+    ];
+    const hwAvail = evaluateHardwareBomAvailability(network, dcBom, {
+      destination: hubId,
+      blockedChokepoints,
+    });
+
+    const powerScore = Math.min(100, Math.round(45 + Math.log2(1 + Number(dc.power_gw || 1)) * 11));
+    const thermalScore = Number(dc.cooling_score || 65);
+    const waterPenalty = dc.water_stress === "CRITICAL" ? 22 : dc.water_stress === "HIGH" ? 12 : dc.water_stress === "ELEVATED" ? 6 : 0;
+    const hazardSafety = Math.max(10, 100 - Number(haz.hazard_index || 50));
+    const reserveScore = Math.min(100, Math.round(35 + minReserveDays * 0.65));
+
+    const composite = Math.max(
+      0,
+      Math.min(
+        100,
+        Math.round(
+          powerScore * 0.22 +
+            thermalScore * 0.18 +
+            Number(dc.grid_redundancy || 70) * 0.18 +
+            hwAvail.overall_availability_score * 0.22 +
+            hazardSafety * 0.12 +
+            reserveScore * 0.08 -
+            waterPenalty * 0.4
+        )
+      )
+    );
+
+    const verdict =
+      composite >= 74 && hwAvail.verdict !== "CRITICAL_SINGLE_POINT_FAILURE"
+        ? "APPROVED_AI_CLUSTER"
+        : composite >= 56
+          ? "CONDITIONAL_LIQUID_COOLING"
+          : "HIGH_RISK_CONSTRAINED";
+
+    return {
+      contract: "data-center-planner-pipeweb-v1",
+      hub_id: hubId,
+      hub_name: node.name,
+      verdict,
+      composite_score: composite,
+      power_gw: dc.power_gw,
+      cooling_score: thermalScore,
+      water_stress: dc.water_stress,
+      grid_redundancy: dc.grid_redundancy,
+      gpu_supply_score: hwAvail.overall_availability_score,
+      deepmap_hazard_index: haz.hazard_index,
+      seismic_risk: haz.seismic_risk,
+      wildfire_risk: haz.wildfire_risk,
+      storage_cover_days: minReserveDays,
+      siting_notes: dc.siting_notes,
+      blocked_chokepoints: blockedChokepoints,
+    };
+  }
+
+  function compareStrategicRoutes(network) {
+    const routes = Array.isArray(network.historical_and_strategic_routes)
+      ? network.historical_and_strategic_routes
+      : [];
+    return routes
+      .map((r) => ({
+        id: r.id,
+        group: r.group,
+        name: r.name,
+        era: r.era,
+        transit_days: r.transit_days,
+        capacity_index: r.capacity_index,
+        chokepoints: r.chokepoints || [],
+        crisis_resilience: r.crisis_resilience,
+        commodities: r.commodities || [],
+        loss_profile: r.loss_profile,
+        waypoint_count: (r.waypoints || []).length,
+      }))
+      .sort((a, b) => a.transit_days - b.transit_days);
+  }
+
   return {
     filterCorridors,
     computeMaxFlowMinCut,
@@ -519,5 +609,7 @@
     classifyHardwareComponent,
     evaluateHardwareBomAvailability,
     computeDisruptionLossDamage,
+    evaluateDataCenterSite,
+    compareStrategicRoutes,
   };
 });
