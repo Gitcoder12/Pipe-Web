@@ -24,6 +24,9 @@
     strategicRouteLayer: null,
     quakeLayer: null,
     quakesActive: false,
+    oilRigsLayer: null,
+    oilRigsEnabled: true,
+    rigMarkers: new Map(),
     hydroCache: new Map(),
   };
 
@@ -64,6 +67,7 @@
     if (!drawer) return;
     studio.open = Boolean(show);
     drawer.hidden = !studio.open;
+    document.body.classList.toggle("studio-drawer-open", studio.open);
     if (btn) btn.setAttribute("aria-expanded", String(studio.open));
     if (tabName) setActiveTab(tabName);
     if (studio.open) {
@@ -204,21 +208,22 @@
       .map((m) => `<li>${esc(m)}</li>`)
       .join("");
 
+    const healthPct = Math.max(0, 100 - Number(lossRes.flow_loss_pct || 0));
     out.innerHTML = `
       <div class="studio-kpi-grid">
-        <div class="studio-kpi"><span>MAX FLOW</span><b>${esc(flowRes.max_flow)}</b><small>${esc(flowRes.status.toUpperCase())}</small></div>
-        <div class="studio-kpi"><span>FLOW LOSS</span><b>-${esc(lossRes.flow_loss_pct)}%</b><small>${esc(lossRes.severity)}</small></div>
-        <div class="studio-kpi"><span>TRANSIT DMG</span><b>~${esc(lossRes.estimated_transit_loss_pct)}%</b><small>${esc(delayText)}</small></div>
-        <div class="studio-kpi"><span>STORAGE COVER</span><b>~${esc(lossRes.effective_buffer_days_under_shock)}d</b><small>Min ~${esc(lossRes.destination_min_cover_days)}d</small></div>
+        <div class="studio-kpi"><span>SUPPLY HEALTH</span><b>${esc(healthPct)}%</b><small>${healthPct === 0 ? "CUT OFF" : healthPct < 60 ? "SEVERE SHORTAGE" : healthPct < 100 ? "STRAINED" : "NORMAL"}</small></div>
+        <div class="studio-kpi"><span>SUPPLY LOST</span><b>-${esc(lossRes.flow_loss_pct)}%</b><small>${esc(flowRes.max_flow)} / ${esc(lossRes.baseline_max_flow)} flow</small></div>
+        <div class="studio-kpi"><span>TRANSIT LOSS</span><b>~${esc(lossRes.estimated_transit_loss_pct)}%</b><small>${esc(delayText)}</small></div>
+        <div class="studio-kpi"><span>BACKUP STOCK</span><b>~${esc(lossRes.effective_buffer_days_under_shock)} DAYS</b><small>Min reserve ~${esc(lossRes.destination_min_cover_days)}d</small></div>
       </div>
       ${
         ranked.fastest
-          ? `<div class="studio-row"><span>BEST PATH (FASTEST vs WIDEST)</span><b>${esc(ranked.fastest.total_days)}d fastest · ${esc(ranked.widest.bottleneck_capacity)} max pipe</b><small>${esc(ranked.fastest.labels.join(" → "))}</small></div>`
-          : `<div class="studio-row"><span>ALL DIRECT PATHS SEVERED</span><b>0 active corridors</b><small>Unblock a chokepoint or activate destination storage reserves below.</small></div>`
+          ? `<div class="studio-row"><span>BEST WORKING ROUTE</span><b>${esc(ranked.fastest.total_days)} days fastest</b><small>${esc(ranked.fastest.labels.join(" → "))}</small></div>`
+          : `<div class="studio-row"><span>ALL DIRECT ROUTES BLOCKED</span><b>0 active corridors</b><small>Relying on local backup reserves below until a bypass opens.</small></div>`
       }
       ${upgradeList}
       ${reserveList}
-      ${prevList ? `<div class="studio-row"><span>WARTIME / CRISIS PREVENTION</span><ul class="studio-list">${prevList}</ul></div>` : ""}
+      ${prevList ? `<div class="studio-row"><span>HOW TO PREVENT SHORTAGE</span><ul class="studio-list">${prevList}</ul></div>` : ""}
     `;
 
     out.querySelectorAll("[data-studio-up]").forEach((btn) => {
@@ -412,6 +417,26 @@
         action: () => drawStrategicRouteGroup(rt.id),
       });
     });
+    (studio.network.oil_rigs || []).forEach((rig) => {
+      items.push({
+        kind: "OIL RIG",
+        title: rig.name,
+        sub: `${rig.output} · ${rig.type} · ${rig.reserve_link}`,
+        haystack: `oil rig platform offshore ${rig.id} ${rig.name} ${rig.type} ${rig.reserve_link}`.toLowerCase(),
+        action: () => {
+          studio.oilRigsEnabled = true;
+          if ($("oilRigsToggleBtn")) {
+            $("oilRigsToggleBtn").setAttribute("aria-pressed", "true");
+            $("oilRigsToggleBtn").innerHTML = "<span>OIL RIGS (12): ON</span>";
+          }
+          renderOilRigs();
+          const map = getMap();
+          if (map) map.flyTo([rig.lat, rig.lon], 5, { duration: 0.7 });
+          const m = studio.rigMarkers.get(rig.id);
+          if (m) setTimeout(() => m.openPopup(), 450);
+        },
+      });
+    });
     return items;
   }
 
@@ -420,14 +445,17 @@
     const box = $("atlasSearchResults");
     if (!input || !box) return;
     let index = [];
+    let currentHits = [];
     const renderMatches = (query) => {
       const q = String(query || "").trim().toLowerCase();
       if (!q) {
+        currentHits = [];
         box.hidden = true;
         return;
       }
       if (!index.length) index = buildSearchIndex();
       const hits = index.filter((item) => item.haystack.includes(q)).slice(0, 8);
+      currentHits = hits;
       if (!hits.length) {
         box.innerHTML = `<div class="search-empty">No matching hub, resource, or trade route for "${esc(query)}"</div>`;
         box.hidden = false;
@@ -445,6 +473,7 @@
           const hit = hits[Number(btn.dataset.hitIdx)];
           box.hidden = true;
           input.value = "";
+          currentHits = [];
           if (hit) hit.action();
         });
       });
@@ -452,6 +481,17 @@
     input.addEventListener("input", () => renderMatches(input.value));
     input.addEventListener("focus", () => {
       if (input.value.trim()) renderMatches(input.value);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && currentHits.length) {
+        e.preventDefault();
+        const top = currentHits[0];
+        box.hidden = true;
+        input.value = "";
+        currentHits = [];
+        input.blur();
+        if (top) top.action();
+      }
     });
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".atlas-search-wrap")) box.hidden = true;
@@ -553,7 +593,7 @@
     }
   }
 
-  // ---------- 8. Animated Monochrome Ships, Aircraft, Trains, Trucks, Caravans & Pulses ----------
+  // ---------- 8. Animated Monochrome SpaceX Sprites + 12 Global Oil & Gas Rigs ----------
   const vehicleState = {
     enabled: true,
     rafId: null,
@@ -565,22 +605,88 @@
 
   function vehicleSvg(kind) {
     if (kind === "sea" || kind === "ship") {
-      return '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L16 8 L15.2 19 L12 22 L8.8 19 L8 8 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="10.4" y="10" width="3.2" height="5.2" fill="#000000"/></svg>';
+      // Container Ship / VLCC Tanker — tapered bow, 3 container bays, stern bridge & wake
+      return '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 2 L21.5 9.5 L20.5 25 L16 29.5 L11.5 25 L10.5 9.5 Z" fill="#ffffff" stroke="#000000" stroke-width="1.4" stroke-linejoin="round"/><rect x="12.6" y="10.2" width="6.8" height="3.2" fill="#000000"/><rect x="12.6" y="14.4" width="6.8" height="3.2" fill="#000000"/><rect x="12.6" y="18.6" width="6.8" height="2.8" fill="#000000"/><rect x="13.8" y="22.8" width="4.4" height="2.8" rx="0.6" fill="#000000"/><line x1="16" y1="4.5" x2="16" y2="9" stroke="#000000" stroke-width="1.2"/></svg>';
     }
     if (kind === "air" || kind === "plane") {
-      return '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L14 9 L21 12.5 L21 14.5 L14 13 L13.5 19 L16.5 20.5 L16.5 22 L12 21 L7.5 22 L7.5 20.5 L10.5 19 L10 13 L3 14.5 L3 12.5 L10 9 Z" fill="#ffffff" stroke="#000000" stroke-width="1"/></svg>';
+      // 4-Engine Heavy Cargo Jet (747F / C-17) — swept wings, 4 nacelles, tailplane
+      return '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 2.2 C17.5 2.2 18.2 4.8 18.2 8.5 L18.2 11.8 L29.5 17 L29.5 19.6 L18.2 16.8 L17.8 24 L22.5 26.5 L22.5 28.6 L16 26.8 L9.5 28.6 L9.5 26.5 L14.2 24 L13.8 16.8 L2.5 19.6 L2.5 17 L13.8 11.8 L13.8 8.5 C13.8 4.8 14.5 2.2 16 2.2 Z" fill="#ffffff" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/><rect x="7.4" y="12.2" width="1.9" height="4.2" rx="0.8" fill="#000000"/><rect x="10.8" y="11" width="1.9" height="4.2" rx="0.8" fill="#000000"/><rect x="19.3" y="11" width="1.9" height="4.2" rx="0.8" fill="#000000"/><rect x="22.7" y="12.2" width="1.9" height="4.2" rx="0.8" fill="#000000"/><line x1="16" y1="5.2" x2="16" y2="23" stroke="#000000" stroke-width="0.9"/></svg>';
     }
     if (kind === "rail" || kind === "train") {
-      return '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="7" y="3" width="10" height="18" rx="2" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="9" y="5.5" width="6" height="4" fill="#000000"/><circle cx="9.5" cy="17.5" r="1.2" fill="#000000"/><circle cx="14.5" cy="17.5" r="1.2" fill="#000000"/></svg>';
+      // High-Speed Freight Locomotive + Coupled Container Car
+      return '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="10.5" y="2.5" width="11" height="12.5" rx="3" fill="#ffffff" stroke="#000000" stroke-width="1.4"/><rect x="12.6" y="4.8" width="6.8" height="3.6" rx="1" fill="#000000"/><rect x="11" y="16.8" width="10" height="12.2" rx="1.5" fill="#ffffff" stroke="#000000" stroke-width="1.4"/><line x1="16" y1="15" x2="16" y2="17" stroke="#ffffff" stroke-width="2.2"/><line x1="11.5" y1="20.8" x2="20.5" y2="20.8" stroke="#000000" stroke-width="1.2"/><line x1="11.5" y1="24.8" x2="20.5" y2="24.8" stroke="#000000" stroke-width="1.2"/><circle cx="13" cy="12" r="1" fill="#000000"/><circle cx="19" cy="12" r="1" fill="#000000"/></svg>';
     }
     if (kind === "road" || kind === "truck") {
-      return '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="7.5" y="3.5" width="9" height="17" rx="1.5" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="9" y="5" width="6" height="3.2" fill="#000000"/><line x1="7.5" y1="10" x2="16.5" y2="10" stroke="#000000" stroke-width="1.2"/></svg>';
+      // Heavy Semi-Truck Tractor Cab + Ribbed Cargo Trailer
+      return '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="11" y="3" width="10" height="7.5" rx="2.2" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="12.8" y="4.6" width="6.4" height="2.8" rx="0.6" fill="#000000"/><rect x="10.5" y="12" width="11" height="16.8" rx="1.4" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><line x1="14" y1="10.5" x2="18" y2="10.5" stroke="#ffffff" stroke-width="2.4"/><line x1="13" y1="15" x2="19" y2="15" stroke="#000000" stroke-width="1.1"/><line x1="13" y1="19" x2="19" y2="19" stroke="#000000" stroke-width="1.1"/><line x1="13" y1="23" x2="19" y2="23" stroke="#000000" stroke-width="1.1"/></svg>';
     }
     if (kind === "caravan") {
-      return '<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,3 20,12 12,21 4,12" fill="#ffffff" stroke="#000000" stroke-width="1.4"/><circle cx="12" cy="12" r="2.8" fill="#000000"/></svg>';
+      // Silk Road Oasis Caravan Compass Crest
+      return '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><polygon points="16,2.5 28.5,16 16,29.5 3.5,16" fill="#ffffff" stroke="#000000" stroke-width="1.6"/><polygon points="16,7.5 23.5,16 16,24.5 8.5,16" fill="#000000"/><circle cx="16" cy="16" r="3.2" fill="#ffffff"/><circle cx="16" cy="16" r="1.3" fill="#000000"/></svg>';
     }
-    // pipe or digital optical pulse
-    return '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="6" fill="#ffffff" stroke="#000000" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#000000"/></svg>';
+    // Pipe hydraulic or Subsea digital optical packet pulse
+    return '<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="6" fill="#ffffff" stroke="#000000" stroke-width="1.5"/><circle cx="16" cy="16" r="2.3" fill="#000000"/></svg>';
+  }
+
+  function oilRigSvg() {
+    // Monochrome Offshore/Onshore Oil & Gas Derrick Platform
+    return '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="16,3 20.5,17 11.5,17" fill="#ffffff" stroke="#000000" stroke-width="1.3" stroke-linejoin="round"/><line x1="13.2" y1="12.5" x2="18.8" y2="12.5" stroke="#000000" stroke-width="1.2"/><line x1="14.4" y1="8.5" x2="17.6" y2="8.5" stroke="#000000" stroke-width="1.1"/><rect x="5" y="17" width="22" height="4.4" rx="1" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="8.5" y="21.4" width="3" height="7.2" fill="#ffffff" stroke="#000000" stroke-width="1.1"/><rect x="20.5" y="21.4" width="3" height="7.2" fill="#ffffff" stroke="#000000" stroke-width="1.1"/><line x1="11.5" y1="24.2" x2="20.5" y2="24.2" stroke="#ffffff" stroke-width="1.5"/><circle cx="24.5" cy="12" r="2.2" fill="#ffffff" stroke="#000000" stroke-width="1"/><line x1="21.5" y1="17" x2="24.5" y2="13.5" stroke="#ffffff" stroke-width="1.5"/></svg>';
+  }
+
+  function renderOilRigs() {
+    clearLayer("oilRigsLayer");
+    studio.rigMarkers.clear();
+    const map = getMap();
+    if (!studio.oilRigsEnabled || !studio.network || !map || !window.L) return;
+    const rigs = Array.isArray(studio.network.oil_rigs) ? studio.network.oil_rigs : [];
+    if (!rigs.length) return;
+    const group = L.layerGroup().addTo(map);
+    rigs.forEach((rig) => {
+      if (typeof rig.lat !== "number" || typeof rig.lon !== "number") return;
+      const icon = L.divIcon({
+        className: "pipeweb-rig-icon",
+        html: `<div class="pipeweb-rig-wrap" title="${esc(rig.name)}">${oilRigSvg()}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+      const marker = L.marker([rig.lat, rig.lon], { icon, zIndexOffset: 440 }).addTo(group);
+      marker.bindTooltip(
+        `<b>OIL RIG · ${esc(rig.name)}</b><br>${esc(rig.output)} · ${esc(rig.type)}`,
+        { direction: "top", offset: [0, -12] }
+      );
+      const popupHtml = `
+        <div class="pipeweb-res-popup">
+          <h4>${esc(rig.name)}</h4>
+          <div class="popup-kpi-strip">
+            <div><span>OUTPUT</span><b>${esc(rig.output)}</b></div>
+            <div><span>PLATFORM</span><b>${esc(rig.type)}</b></div>
+          </div>
+          <div class="popup-section"><h5>RESERVE &amp; BYPASS LINK</h5><p class="popup-risk">${esc(rig.reserve_link)}</p></div>
+          <div class="popup-section"><h5>PRIMARY DISRUPTION RISK</h5><p class="popup-risk">${esc(rig.risk)}</p></div>
+          <div class="popup-cta-row">
+            <button type="button" class="popup-sim-btn" data-rig-shock="${esc(rig.id)}">SIMULATE OIL SHOCK →</button>
+          </div>
+        </div>`;
+      marker.bindPopup(popupHtml, {
+        className: "pipeweb-dark-popup",
+        maxWidth: 340,
+        autoPanPaddingTopLeft: [16, 76],
+        autoPanPaddingBottomRight: [16, 120],
+      });
+      marker.on("popupopen", (e) => {
+        const rootEl = e.popup.getElement();
+        if (!rootEl) return;
+        const btn = rootEl.querySelector("[data-rig-shock]");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            setDrawerOpen(true, "flow");
+            runCrisisPlaybook("hormuz_oil");
+          });
+        }
+      });
+      studio.rigMarkers.set(rig.id, marker);
+    });
+    studio.oilRigsLayer = group;
   }
 
   function interpolatePolyline(pts, t) {
@@ -634,8 +740,8 @@
         const icon = L.divIcon({
           className: "pipeweb-vehicle-icon",
           html: `<div class="pipeweb-vehicle-wrap" style="transform:rotate(${pos.angle.toFixed(1)}deg)">${vehicleSvg(spec.kind)}</div>`,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
         });
         const marker = L.marker([pos.lat, pos.lon], { icon, zIndexOffset: 380 }).addTo(group);
         marker.bindTooltip(
@@ -742,21 +848,21 @@
       routeOverlay: "imec",
       msg: "Playbook: Suez Shutdown — plotting IMEC overland rail-sea bypass",
     },
-    malacca_chips: {
-      source: "cn-baotou-shenzhen",
+    dual_strait: {
+      source: "me-gulf-hormuz",
       sink: "in-west-south",
-      resource: "pcb_substrate",
-      chokes: ["malacca"],
-      fly: [14, 96, 3],
-      msg: "Playbook: Malacca Strait Jam — PCB & electronics bottleneck stress",
+      resource: "all",
+      chokes: ["hormuz", "malacca"],
+      fly: [18, 78, 3],
+      msg: "EXTREME SCENARIO: Hormuz + Malacca BOTH closed — testing wartime dual-strait survival",
     },
-    panama_drought: {
-      source: "sa-andes-brazil",
-      sink: "us-west-gulf",
-      resource: "copper",
-      chokes: ["panama"],
-      fly: [12, -82, 3],
-      msg: "Playbook: Panama Canal Drought — Americas copper, lithium & grain reroute stress",
+    subsea_cable: {
+      source: "in-west-south",
+      sink: "eu-rotterdam-eindhoven",
+      resource: "optical_subsea_fiber",
+      chokes: ["suez"],
+      fly: [26, 44, 3],
+      msg: "EXTREME SCENARIO: Red Sea / Suez subsea fiber cut — evaluating terrestrial & IMEC cable backup",
     },
     reset_normal: {
       source: "tw-hsinchu",
@@ -958,12 +1064,36 @@
   function initStudio(networkData) {
     studio.network = networkData;
     populateStudioSelectors();
+    renderOilRigs();
     if (vehicleState.enabled) {
       const curLayer = window.PipeWebLanding && window.PipeWebLanding.getActiveLayer ? window.PipeWebLanding.getActiveLayer() : "sea";
       syncVehiclesForLayer(curLayer);
     }
   }
 
+  if ($("optionsToggleBtn") && $("landingOptions")) {
+    $("optionsToggleBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = $("landingOptions").hidden;
+      $("landingOptions").hidden = !willOpen;
+      $("optionsToggleBtn").setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#landingOptions,#optionsToggleBtn,#landingSettings")) {
+        $("landingOptions").hidden = true;
+        $("optionsToggleBtn").setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  if ($("oilRigsToggleBtn")) {
+    $("oilRigsToggleBtn").addEventListener("click", () => {
+      studio.oilRigsEnabled = !studio.oilRigsEnabled;
+      $("oilRigsToggleBtn").setAttribute("aria-pressed", String(studio.oilRigsEnabled));
+      $("oilRigsToggleBtn").innerHTML = `<span>OIL RIGS (12): ${studio.oilRigsEnabled ? "ON" : "OFF"}</span>`;
+      renderOilRigs();
+      toast(studio.oilRigsEnabled ? "Showing 12 global Oil & Gas Rig platforms" : "Oil Rigs hidden");
+    });
+  }
   if ($("studioToggleBtn")) $("studioToggleBtn").addEventListener("click", () => setDrawerOpen(!studio.open));
   if ($("studioCloseBtn")) $("studioCloseBtn").addEventListener("click", () => setDrawerOpen(false));
   if ($("studioExportBtn")) $("studioExportBtn").addEventListener("click", exportResearchReport);
@@ -973,6 +1103,7 @@
     $("vehiclesToggleBtn").addEventListener("click", () => {
       vehicleState.enabled = !vehicleState.enabled;
       $("vehiclesToggleBtn").setAttribute("aria-pressed", String(vehicleState.enabled));
+      $("vehiclesToggleBtn").innerHTML = `<span>SHIPS &amp; VEHICLES: ${vehicleState.enabled ? "ON" : "OFF"}</span>`;
       if (!vehicleState.enabled) {
         stopVehicleFleet();
         toast("Modeled corridor vehicles hidden");

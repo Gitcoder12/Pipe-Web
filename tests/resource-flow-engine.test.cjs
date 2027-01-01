@@ -107,5 +107,6 @@ const strategicRoutes = engine.compareStrategicRoutes(network);
 assert.ok(strategicRoutes.some((r) => r.id === "silk_road_land"), "must include Ancient Land Silk Road");
 assert.ok(strategicRoutes.some((r) => r.id === "imec"), "must include modern IMEC corridor");
 assert.ok(strategicRoutes.some((r) => r.id === "instc"), "must include modern INSTC corridor");
+assert.ok(Array.isArray(network.oil_rigs) && network.oil_rigs.length >= 12, "must include 12 global oil & gas rig clusters");
 
-console.log("Pipe-Web global resource, GPU, storage reserves, crisis loss, Data-Center & Silk Road tests passed.");
+console.log("Pipe-Web global resource, GPU, oil rigs, storage reserves, crisis loss, Data-Center & Silk Road tests passed.");
