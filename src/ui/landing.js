@@ -76,8 +76,11 @@ state.ribbonRenderer=typeof L.svg==="function"?L.svg({padding:.5}).addTo(state.m
 requestAnimationFrame(()=>state.map&&state.map.invalidateSize());return true;
 }catch(error){console.error("Pipe-Web map initialization failed:",error);status("Map initialization failed");return false;}
 }
+function isMonochromeMode(){return document.body.classList.contains("bw-monochrome");}
 function flowIconSvg(color){
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.1" fill="#ffffff" stroke="'+color+'" stroke-width="2.4"/><path d="M12 4.3 16.2 13l-4.2-2-4.2 2z" fill="'+color+'"/></svg>';
+ const stroke=isMonochromeMode()?"#ffffff":color;
+ const fill=isMonochromeMode()?"#000000":"#ffffff";
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/><path d="M12 5 15.8 13l-3.8-1.8L8.2 13z" fill="'+stroke+'"/></svg>';
 }
 function clearRibbonLayers(){
  state.ribbonLayers.forEach(layer=>{if(state.map&&state.map.hasLayer(layer))state.map.removeLayer(layer);});state.ribbonLayers=[];
@@ -93,18 +96,19 @@ function unwrapSegment(from,to){
  return pairs;
 }
 function drawFlowPath(from,to,options){
- const color=options.color,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const color=isMonochromeMode()?"#ffffff":options.color;
+ const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const css="pipeweb-flow-ribbon pipeweb-flow-ribbon--"+options.mode;
  let lastLayer=null;
  unwrapSegment(from,to).forEach(points=>{
    let layer;
    if(typeof L.bezier==="function"&&state.ribbonRenderer){
-     const settings={curve:"arc",deep:5,color,weight:2.7,opacity:.9,dashArray:"10 6",lineCap:"round",lineJoin:"round",className:css,renderer:state.ribbonRenderer};
+     const settings={curve:"arc",deep:5,color,weight:isMonochromeMode()?2.1:2.7,opacity:isMonochromeMode()?.82:.9,dashArray:"8 6",lineCap:"round",lineJoin:"round",className:css,renderer:state.ribbonRenderer};
      if(!reduce){settings.animate=1500;settings.duration=8000;settings.easing="flight";settings.travel=1;settings.loop=true;}
-     layer=L.bezier({path:[points],icon:reduce?undefined:{svg:flowIconSvg(color),size:18,rotate:true,scaleWithZoom:false,className:"pipeweb-flow-token"}},settings).addTo(state.map);
+     layer=L.bezier({path:[points],icon:reduce?undefined:{svg:flowIconSvg(color),size:16,rotate:true,scaleWithZoom:false,className:"pipeweb-flow-token"}},settings).addTo(state.map);
      if(layer&&typeof layer.eachLayer==="function")layer.eachLayer(part=>part.bindTooltip(options.label,{sticky:true}));
    }else{
-     layer=L.polyline([[points[0].lat,points[0].lng],[points[1].lat,points[1].lng]],{color,weight:2.7,opacity:.9,dashArray:"10 6",className:css}).addTo(state.map);
+     layer=L.polyline([[points[0].lat,points[0].lng],[points[1].lat,points[1].lng]],{color,weight:isMonochromeMode()?2.1:2.7,opacity:isMonochromeMode()?.82:.9,dashArray:"8 6",className:css}).addTo(state.map);
      layer.bindTooltip(options.label,{sticky:true});
    }
    state.ribbonLayers.push(layer);lastLayer=layer;
@@ -114,6 +118,7 @@ function drawFlowPath(from,to,options){
 function drawCorridorRibbons(name){
  clearRibbonLayers();
  const section=corridors[name],color=ribbonColors[name];if(!section||!color)return 0;
+ const mono=isMonochromeMode();
  section.routes.forEach(route=>{
    for(let i=1;i<route.points.length;i++){
      drawFlowPath(route.points[i-1],route.points[i],{mode:name,color,label:route.name+" · Illustrative corridor ("+i+"/"+(route.points.length-1)+")"});
@@ -126,7 +131,7 @@ function drawCorridorRibbons(name){
      if(point[1]>180)copies.push([point[0],point[1]-360]);
      else if(point[1]<-180)copies.push([point[0],point[1]+360]);
      copies.forEach(pt=>{
-       const marker=L.circleMarker(pt,{radius:3.5,color:"#ffffff",weight:1.3,fillColor:color,fillOpacity:1,className:"pipeweb-flow-endpoint"}).addTo(state.map);
+       const marker=L.circleMarker(pt,{radius:3.2,color:"#ffffff",weight:1.4,fillColor:mono?"#000000":color,fillOpacity:1,className:"pipeweb-flow-endpoint"}).addTo(state.map);
        marker.bindTooltip(tooltip,{direction:"top",offset:[0,-5]});
        state.ribbonLayers.push(marker);
      });
@@ -479,6 +484,41 @@ function wireSettingsPopover(){
   seaBtn.addEventListener("click",()=>setSeaAisEnabled(!seaAisEnabled));
  }
 }
+const sectionGroups={
+ "worldEngine":["worldEngine"],
+ "route-planner":["network-strip","route-planner","intelligence","results-section"],
+ "intelligence":["network-strip","route-planner","intelligence","results-section"],
+ "disruption-lab":["disruption-lab"],
+ "live-flows":["live-flows"],
+ "flowMetrics":["live-flows"],
+ "compute-flow":["compute-flow"],
+ "military-data":["military-data"],
+ "route-gaps":["route-gaps"]
+};
+const navGroupMap={
+ "worldEngine":"worldEngine",
+ "route-planner":"route-planner",
+ "intelligence":"route-planner",
+ "disruption-lab":"disruption-lab",
+ "live-flows":"live-flows",
+ "flowMetrics":"live-flows",
+ "compute-flow":"compute-flow",
+ "military-data":"military-data",
+ "route-gaps":"route-gaps"
+};
+function applyActiveSection(target){
+ const mainEl=document.querySelector("#legacyWorkspace .main");
+ if(!mainEl)return;
+ const allowed=new Set(sectionGroups[target]||[target]);
+ mainEl.querySelectorAll(":scope > section").forEach(sec=>{
+  const isMatch=(sec.id&&allowed.has(sec.id))||(sec.classList.contains("network-strip")&&allowed.has("network-strip"))||(sec.classList.contains("results-section")&&allowed.has("results-section"));
+  sec.classList.toggle("is-active-section",isMatch);
+ });
+ const navKey=navGroupMap[target]||target;
+ document.querySelectorAll(".site-header .header-link").forEach(link=>{
+  link.classList.toggle("active",link.dataset.navTarget===navKey);
+ });
+}
 function route(){
  const hash=location.hash||"#/";
  if(hash==="#/"||hash==="#"||hash===""){
@@ -496,10 +536,12 @@ function route(){
  stopLandingMaritime();
  document.body.classList.add("legacy-route");
  $("legacyWorkspace").setAttribute("aria-hidden","false");
+ applyActiveSection(target);
  openMenu(false);openSettings(false);
  requestAnimationFrame(()=>{
+  window.scrollTo({top:0,behavior:"instant" in window?"instant":"auto"});
   const el=$(target);
-  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  if(el&&target==="flowMetrics")el.scrollIntoView({behavior:"smooth",block:"start"});
   window.dispatchEvent(new Event("resize"));
   window.dispatchEvent(new CustomEvent("pipeweb:workspace-visible",{detail:{target,hash}}));
   setTimeout(()=>window.dispatchEvent(new Event("resize")),120);
@@ -515,32 +557,84 @@ document.addEventListener("click",event=>{if(!event.target.closest("#landingMenu
 window.addEventListener("hashchange",route);window.addEventListener("resize",()=>state.map&&state.map.invalidateSize());
 if(window.PipeWebAircraft&&typeof window.PipeWebAircraft.subscribe==="function")window.PipeWebAircraft.subscribe(handleAircraftUpdate);
 if(window.PipeWebMaritime&&typeof window.PipeWebMaritime.subscribe==="function")window.PipeWebMaritime.subscribe(handleMaritimeUpdate);
+let activeResourceLens="all";
+state.resourceNetwork=null;
+const hubShortLabels={
+ "us-west-gulf":"US HUB",
+ "sa-andes-brazil":"CHILE / SA",
+ "eu-rotterdam-eindhoven":"EUROPE · ASML",
+ "af-katanga-south":"DRC / AFRICA",
+ "me-gulf-hormuz":"IRAN / GULF",
+ "in-west-south":"INDIA",
+ "cn-baotou-shenzhen":"CHINA",
+ "tw-hsinchu":"TAIWAN",
+ "kr-jp-fab-belt":"KOREA · JAPAN",
+ "sea-penang-singapore":"SE ASIA / SG",
+ "au-pilbara":"AUSTRALIA"
+};
+const hubBadgeOffsets={
+ "me-gulf-hormuz":[-22,-22],
+ "in-west-south":[-14,18],
+ "cn-baotou-shenzhen":[-34,-20],
+ "kr-jp-fab-belt":[46,-32],
+ "tw-hsinchu":[48,14],
+ "sea-penang-singapore":[22,22]
+};
+function renderLandingResourceOverlay(lens){
+ activeResourceLens=lens||"all";
+ if(state.resourceOverlay&&state.map&&state.map.hasLayer(state.resourceOverlay)){
+  state.map.removeLayer(state.resourceOverlay);
+ }
+ state.resourceOverlay=null;
+ if(activeResourceLens==="off"||!state.resourceNetwork||!state.map||!window.L)return;
+ const data=state.resourceNetwork;
+ const catalogById=new Map((data.resource_catalog||[]).map(r=>[r.id,r]));
+ const group=L.layerGroup().addTo(state.map);
+ (data.nodes||[]).forEach(node=>{
+  if(typeof node.lat!=="number"||typeof node.lon!=="number")return;
+  const allEntries=Object.entries(node.resources||{});
+  const matching=activeResourceLens==="all"
+   ? allEntries
+   : allEntries.filter(([k])=>{const meta=catalogById.get(k);return meta&&meta.category===activeResourceLens;});
+  if(!matching.length)return;
+  const lead=matching[0];
+  const shortTitle=hubShortLabels[node.id]||node.region;
+  const extraCount=matching.length>1?" +"+(matching.length-1):"";
+  const offset=hubBadgeOffsets[node.id]||[0,0];
+  const style=' style="--bx:'+offset[0]+'px;--by:'+offset[1]+'px"';
+  const html='<div class="pipeweb-res-badge"'+style+'><strong>'+esc(shortTitle)+'</strong><span>'+esc(lead[1].approx+extraCount)+'</span></div>';
+  const icon=L.divIcon({className:"pipeweb-res-icon",html,iconSize:[0,0]});
+  const items=matching.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"% · "+esc(v.source)+")</small></li>").join("");
+  const popup='<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><ul>'+items+'</ul><a href="#worldEngine">OPEN FLOW &amp; BOTTLENECKS →</a></div>';
+  L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup,{className:"pipeweb-dark-popup"}).addTo(group);
+ });
+ state.resourceOverlay=group;
+}
 function loadLandingResourceOverlay(){
  if(!state.map||!window.L||typeof fetch!=="function")return;
  fetch("data/global-resource-network.json")
   .then(r=>r.ok?r.json():null)
   .then(data=>{
    if(!data||!Array.isArray(data.nodes)||!state.map)return;
-   const group=L.layerGroup().addTo(state.map);
-   data.nodes.forEach(node=>{
-    if(typeof node.lat!=="number"||typeof node.lon!=="number")return;
-    const entries=Object.entries(node.resources||{});
-    const topLines=entries.slice(0,2).map(([k,v])=>k.replace(/_/g," ").slice(0,10).toUpperCase()+" "+v.approx);
-    const html='<div class="pipeweb-res-badge"><strong>'+esc(node.region)+'</strong><span>'+esc(topLines.join(" · "))+'</span></div>';
-    const icon=L.divIcon({className:"pipeweb-res-icon",html,iconSize:[0,0]});
-    const items=entries.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b>: "+esc(v.approx)+" ("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"% · "+esc(v.source)+")</li>").join("");
-    const popup='<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><ul>'+items+'</ul><a href="#worldEngine">Analyze Max-Flow &amp; Bottlenecks →</a></div>';
-    L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup).addTo(group);
-   });
-   state.resourceOverlay=group;
+   state.resourceNetwork=data;
+   renderLandingResourceOverlay(activeResourceLens);
   })
   .catch(()=>{});
+}
+if($("landingResourceBar")){
+ $("landingResourceBar").addEventListener("click",event=>{
+  const btn=event.target.closest(".res-pill");
+  if(!btn)return;
+  $("landingResourceBar").querySelectorAll(".res-pill").forEach(b=>b.classList.toggle("active",b===btn));
+  renderLandingResourceOverlay(btn.dataset.resLens);
+ });
 }
 if($("bwToggleBtn")){
  $("bwToggleBtn").addEventListener("click",()=>{
   const enabled=document.body.classList.toggle("bw-monochrome");
   $("bwToggleBtn").setAttribute("aria-pressed",String(enabled));
-  toast(enabled?"Black & White Monochrome Atlas enabled":"Color map mode enabled");
+  drawCorridorRibbons(activeLayer);
+  toast(enabled?"Monochrome B&W Atlas enabled":"Color map mode enabled");
  });
 }
 wireSettingsPopover();syncMobileLayers();if(!initMap())return;loadLandingResourceOverlay();setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active)scheduleRender(active.dataset.layer,false);});route();

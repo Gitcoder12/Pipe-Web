@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="description" content="Pipe-Web — a global intelligence system for discovering the fastest paths through connected networks.">
-  <title>Pipe-Web — Live Global Map</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='%23fff' font-family='monospace' font-size='18' font-weight='700'%3EP%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Pipe-Web — monochrome global intelligence atlas for resource flows, GPU supply chains, and bottleneck routing.">
+  <title>Pipe-Web — Global Flow Atlas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=flow-ribbons-1">
-  <link rel="stylesheet" href="compute-flow.css">
-  <link rel="stylesheet" href="military-data.css">
-  <link rel="stylesheet" href="coverage-gaps.css">
-  <link rel="stylesheet" href="world-engine.css">
-  <link rel="stylesheet" href="disruption-panel.css">
+  <link rel="stylesheet" href="styles.css?v=spacex-bw-1">
+  <link rel="stylesheet" href="compute-flow.css?v=spacex-bw-1">
+  <link rel="stylesheet" href="military-data.css?v=spacex-bw-1">
+  <link rel="stylesheet" href="coverage-gaps.css?v=spacex-bw-1">
+  <link rel="stylesheet" href="world-engine.css?v=spacex-bw-1">
+  <link rel="stylesheet" href="disruption-panel.css?v=spacex-bw-1">
 </head>
 <body class="bw-monochrome">
 <div class="ambient-grain" aria-hidden="true"></div>
@@ -20,34 +21,37 @@
 <div id="landingRoot" class="landing-root">
   <div id="liveMap" class="live-map" aria-label="Global flow paths map" hidden></div>
   <div class="landing-vignette" aria-hidden="true"></div>
-  <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OpenStreetMap ways (zoom 7+)</span></span><small>Monochrome Atlas · ~ Global resource &amp; GPU estimates (click any badge for Almanac)</small></aside>
   <header class="landing-top glass">
     <div class="landing-brand-group">
       <button id="menuToggle" class="landing-icon" aria-label="Open navigation" aria-expanded="false">☰</button>
-      <a class="landing-brand" href="#/" aria-label="Pipe-Web home">Pipe-Web</a>
+      <a class="landing-brand" href="#/" aria-label="Pipe-Web home">PIPE-WEB</a>
     </div>
+    <nav class="landing-primary-nav" aria-label="Primary sections">
+      <a class="landing-nav-link is-active" href="#/">ATLAS</a>
+      <a class="landing-nav-link" href="#worldEngine">FLOW &amp; BOTTLENECKS</a>
+      <a class="landing-nav-link" href="#/route-planner">ROUTE PLANNER</a>
+      <a class="landing-nav-link" href="#disruption-lab">DISRUPTIONS</a>
+    </nav>
     <div class="landing-actions">
-      <a class="landing-control" href="#worldEngine" aria-label="Open Global Resource Flow and Bottlenecks" style="text-decoration:none">⬡ <span>Flow &amp; Bottlenecks</span></a>
-      <button id="bwToggleBtn" class="landing-control" type="button" aria-label="Toggle Black and White monochrome mode" aria-pressed="true">◐ <span>B&amp;W</span></button>
-      <button id="screenshotBtn" class="landing-control" type="button" aria-label="Reset map view">⌖ <span>Reset map</span></button>
-      <button id="settingsToggle" class="landing-control" type="button" aria-label="Open settings" aria-expanded="false">⚙️ <span>Settings</span></button>
+      <button id="bwToggleBtn" class="landing-control" type="button" aria-label="Toggle Black and White monochrome mode" aria-pressed="true"><span>B&amp;W</span></button>
+      <button id="screenshotBtn" class="landing-control" type="button" aria-label="Reset map view"><span>RESET</span></button>
+      <button id="settingsToggle" class="landing-control" type="button" aria-label="Open settings" aria-expanded="false"><span>SETTINGS</span></button>
     </div>
   </header>
   <nav id="landingMenu" class="landing-popover glass" aria-label="Pipe-Web navigation" hidden>
+    <span class="menu-group-label">CORE MODULES</span>
+    <a href="#worldEngine">Flow &amp; Bottlenecks</a>
     <a href="#/route-planner">Route planner</a>
     <a href="#disruption-lab">Disruption simulator</a>
-    <a href="#/corridors">Corridors</a>
-    <a href="#/bottlenecks">Bottlenecks</a>
     <a href="#/sankey">Trade flow map</a>
-    <a href="#/statistics">Statistics</a>
-    <a href="#worldEngine">Strategic world engine</a>
+    <span class="menu-group-label">INTELLIGENCE &amp; TOOLS</span>
     <a href="#compute-flow">Compute &amp; resources</a>
     <a href="#military-data">Military data</a>
     <a href="#route-gaps">Coverage gaps</a>
     <a href="projects.html">Project directory</a>
   </nav>
   <section id="landingSettings" class="landing-settings glass" hidden>
-    <strong>Settings · Live Data Feeds</strong>
+    <strong>SETTINGS · LIVE DATA FEEDS</strong>
     <div id="settingsPopover" class="settings-live-form">
       <div class="settings-status-row">
         <span>Live status</span>
@@ -66,26 +70,39 @@
         <span>Stream live AIS vessels on Sea layer</span>
       </label>
       <div class="settings-actions">
-        <button id="saveEndpointsBtn" class="settings-btn is-primary" type="button">Save</button>
-        <button id="resetEndpointsBtn" class="settings-btn" type="button">Reset</button>
+        <button id="saveEndpointsBtn" class="settings-btn is-primary" type="button">SAVE</button>
+        <button id="resetEndpointsBtn" class="settings-btn" type="button">RESET</button>
       </div>
       <p id="settingsFeedback" class="settings-feedback" role="status" aria-live="polite"></p>
     </div>
-    <label class="setting-disabled"><input id="tiltToggle" type="checkbox" disabled> Phone tilt navigation (not available in 2D map mode)</label>
+    <label class="setting-disabled"><input id="tiltToggle" type="checkbox" disabled> Phone tilt navigation (2D map mode)</label>
     <span id="airLayerNote">Air layer displays illustrative hub corridors until a live aircraft endpoint is configured here or in <code>config.js</code>.</span>
   </section>
+  <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OSM ways (zoom 7+)</span></span><small>~ Global Resource &amp; GPU Atlas (click any node)</small></aside>
   <div class="landing-bottom">
-    <button id="mobileLayersToggle" class="mobile-layers-toggle glass" type="button">☷ Layers</button>
-    <div id="layerTray" class="layer-tray glass" aria-label="Map layers">
-      <button class="layer-pill active" data-layer="sea" aria-pressed="true">Sea</button>
-      <button class="layer-pill" data-layer="road" aria-pressed="false">Road</button>
-      <button class="layer-pill" data-layer="air" aria-pressed="false">Air</button>
-      <button class="layer-pill" data-layer="rail" aria-pressed="false">Rail</button>
-      <button class="layer-pill" data-layer="pipe" aria-pressed="false">Pipe</button>
-      <button class="layer-pill" data-layer="digital" aria-pressed="false">Digital</button>
+    <div class="landing-controls-stack">
+      <div id="landingResourceBar" class="resource-filter-tray glass" role="group" aria-label="Global resource overlay filter">
+        <button class="res-pill active" data-res-lens="all" type="button">ALL</button>
+        <button class="res-pill" data-res-lens="gpus_hardware" type="button">GPUS &amp; FAB</button>
+        <button class="res-pill" data-res-lens="energy" type="button">ENERGY</button>
+        <button class="res-pill" data-res-lens="critical_minerals" type="button">MINERALS</button>
+        <button class="res-pill" data-res-lens="food_water" type="button">FOOD</button>
+        <button class="res-pill" data-res-lens="off" type="button">OFF</button>
+      </div>
+      <div class="landing-tray-row">
+        <button id="mobileLayersToggle" class="mobile-layers-toggle glass" type="button">LAYERS</button>
+        <div id="layerTray" class="layer-tray glass" aria-label="Map layers">
+          <button class="layer-pill active" data-layer="sea" aria-pressed="true">SEA</button>
+          <button class="layer-pill" data-layer="road" aria-pressed="false">ROAD</button>
+          <button class="layer-pill" data-layer="air" aria-pressed="false">AIR</button>
+          <button class="layer-pill" data-layer="rail" aria-pressed="false">RAIL</button>
+          <button class="layer-pill" data-layer="pipe" aria-pressed="false">PIPE</button>
+          <button class="layer-pill" data-layer="digital" aria-pressed="false">DIGITAL</button>
+        </div>
+      </div>
     </div>
     <div class="landing-status-group">
-      <button id="seaAisToggle" class="live-toggle-btn glass" type="button" aria-pressed="false" hidden>Live AIS: Off</button>
+      <button id="seaAisToggle" class="live-toggle-btn glass" type="button" aria-pressed="false" hidden>LIVE AIS: OFF</button>
       <div class="live-status glass" role="status" aria-live="polite">
         <span id="feedPulse" class="feed-pulse"></span>
         <span id="liveCounts">Select a layer to explore global paths</span>
@@ -94,7 +111,7 @@
   </div>
   <div id="layerSheetBackdrop" class="layer-sheet-backdrop" hidden></div>
   <div id="layerSheet" class="layer-sheet glass" hidden>
-    <div class="sheet-handle"></div><strong>Layers</strong>
+    <div class="sheet-handle"></div><strong>LAYERS</strong>
     <div id="mobileLayerButtons"></div>
   </div>
   <div id="landingToast" class="landing-toast" role="status" aria-live="polite"></div>
@@ -104,16 +121,20 @@
   <header class="site-header">
     <a class="brand" href="#/" aria-label="Pipe-Web home">
       <span class="brand-mark">P</span>
-      <span class="brand-word">PIPE<span>WEB</span><small>GLOBAL PATH INTELLIGENCE</small></span>
+      <span class="brand-word">PIPE<span>WEB</span><small>MONOCHROME FLOW ATLAS</small></span>
     </a>
     <nav class="header-nav" aria-label="Primary navigation">
-      <a class="header-link active" href="#live-flows">Live flows</a>
-      <button class="header-link" id="networkInfoBtn">Networks</button>
-      <a class="header-link" href="#intelligence">Path intelligence</a>
+      <a class="header-link" data-nav-target="worldEngine" href="#worldEngine">Flow &amp; Bottlenecks</a>
+      <a class="header-link" data-nav-target="route-planner" href="#/route-planner">Route Planner</a>
+      <a class="header-link" data-nav-target="disruption-lab" href="#disruption-lab">Disruptions</a>
+      <a class="header-link" data-nav-target="live-flows" href="#live-flows">Trade Flows</a>
+      <a class="header-link" data-nav-target="compute-flow" href="#compute-flow">Compute</a>
+      <a class="header-link" data-nav-target="military-data" href="#military-data">Defence</a>
+      <a class="header-link" data-nav-target="route-gaps" href="#route-gaps">Gaps</a>
+      <button class="header-link" id="networkInfoBtn" style="display:none">Networks</button>
     </nav>
     <div class="header-right">
       <a class="icon-btn back-to-map" href="#/" aria-label="Return to global map">← Global Map</a>
-      <span class="system-status"><i></i> FEED STATUS: SOURCE-DEPENDENT</span>
       <button class="icon-btn" id="resetBtn" title="Reset network" aria-label="Reset network">RESET</button>
     </div>
   </header>
@@ -329,11 +350,11 @@
 <script src="compute-flow.js"></script>
 <script src="military-data.js"></script>
 <script src="coverage-gaps.js"></script>
-<script src="src/routing/resource-flow-engine.js"></script>
-<script src="world-engine.js"></script>
+<script src="src/routing/resource-flow-engine.js?v=spacex-bw-1"></script>
+<script src="world-engine.js?v=spacex-bw-1"></script>
 <script src="src/routing/disruption.js"></script>
 <script src="src/ui/disruption-panel.js"></script>
 <script src="src/map/webgl-layer.js"></script>
-<script src="src/ui/landing.js?v=live-data-4"></script>
+<script src="src/ui/landing.js?v=spacex-bw-1"></script>
 </body>
 </html>
