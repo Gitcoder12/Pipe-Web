@@ -97,4 +97,15 @@ assert.ok(hormuzLoss.flow_loss_pct > 0, "Hormuz outage must report crude oil flo
 assert.ok(hormuzLoss.destination_min_cover_days >= 50, "India ISPRL/grain reserve buffer must be populated");
 assert.ok(hormuzLoss.prevention_measures.length >= 2, "must include crisis prevention actions");
 
-console.log("Pipe-Web global resource, GPU, storage reserves, crisis loss & Hardware-Box bridge tests passed.");
+// 8. 18 hubs, 26+ resources, Data-Center-Planner bridge & Silk Road strategic route comparison
+assert.ok(network.nodes.length >= 18, "expected at least 18 global hubs");
+assert.ok(network.resource_catalog.length >= 26, "expected at least 26 strategic resource classes");
+const dcIndia = engine.evaluateDataCenterSite(network, "in-west-south", { blockedChokepoints: [] });
+assert.equal(dcIndia.contract, "data-center-planner-pipeweb-v1");
+assert.ok(dcIndia.composite_score > 0 && dcIndia.composite_score <= 100);
+const strategicRoutes = engine.compareStrategicRoutes(network);
+assert.ok(strategicRoutes.some((r) => r.id === "silk_road_land"), "must include Ancient Land Silk Road");
+assert.ok(strategicRoutes.some((r) => r.id === "imec"), "must include modern IMEC corridor");
+assert.ok(strategicRoutes.some((r) => r.id === "instc"), "must include modern INSTC corridor");
+
+console.log("Pipe-Web global resource, GPU, storage reserves, crisis loss, Data-Center & Silk Road tests passed.");
