@@ -699,6 +699,9 @@ if($("bwToggleBtn")){
 window.PipeWebLanding={
  getMap:()=>state.map,
  getNetwork:()=>state.resourceNetwork,
+ getCorridors:()=>corridors,
+ getActiveLayer:()=>activeLayer,
+ setLayer:(mode)=>{setLayer(mode);window.dispatchEvent(new CustomEvent("pipeweb:layer-changed",{detail:{layer:mode}}));},
  clearRibbons:clearRibbonLayers,
  toast,
  status:setFeedState,
@@ -716,5 +719,12 @@ window.PipeWebLanding={
   if(m)setTimeout(()=>m.openPopup(),450);
  }
 };
+const origLayerTrayClick=$("layerTray");
+if(origLayerTrayClick){
+ origLayerTrayClick.addEventListener("click",event=>{
+  const b=event.target.closest(".layer-pill[data-layer]");
+  if(b)setTimeout(()=>window.dispatchEvent(new CustomEvent("pipeweb:layer-changed",{detail:{layer:b.dataset.layer}})),30);
+ });
+}
 wireSettingsPopover();syncMobileLayers();if(!initMap())return;loadLandingResourceOverlay();setLayer("sea");state.map.on("moveend",()=>{const active=document.querySelector(".layer-pill.active");if(active&&active.dataset.layer)scheduleRender(active.dataset.layer,false);});route();
 })();

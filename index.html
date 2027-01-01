@@ -8,11 +8,11 @@
   <meta name="description" content="Pipe-Web — monochrome global intelligence atlas for resource flows, GPU supply chains, and bottleneck routing.">
   <title>Pipe-Web — Global Flow Atlas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=spacex-bw-3">
-  <link rel="stylesheet" href="compute-flow.css?v=spacex-bw-3">
-  <link rel="stylesheet" href="military-data.css?v=spacex-bw-3">
-  <link rel="stylesheet" href="coverage-gaps.css?v=spacex-bw-3">
-  <link rel="stylesheet" href="world-engine.css?v=spacex-bw-3">
+  <link rel="stylesheet" href="styles.css?v=spacex-bw-4">
+  <link rel="stylesheet" href="compute-flow.css?v=spacex-bw-4">
+  <link rel="stylesheet" href="military-data.css?v=spacex-bw-4">
+  <link rel="stylesheet" href="coverage-gaps.css?v=spacex-bw-4">
+  <link rel="stylesheet" href="world-engine.css?v=spacex-bw-4">
   <link rel="stylesheet" href="disruption-panel.css">
 </head>
 <body class="bw-monochrome">
@@ -32,7 +32,9 @@
     </div>
     <div class="landing-actions">
       <button id="studioToggleBtn" class="landing-control is-cta" type="button" aria-expanded="false" aria-controls="mapStudioDrawer"><span>SIMULATE</span></button>
-      <button id="liveHazardsBtn" class="landing-control" type="button" aria-pressed="false" title="Toggle keyless live USGS Earthquakes & Hydro-Glance river/weather feeds"><span>LIVE QUAKES</span></button>
+      <button id="vehiclesToggleBtn" class="landing-control" type="button" aria-pressed="true" title="Toggle animated modeled ships, aircraft, trains, trucks & caravans"><span>VEHICLES</span></button>
+      <button id="liveHazardsBtn" class="landing-control" type="button" aria-pressed="false" title="Toggle keyless live USGS M4.5+ Earthquakes"><span>QUAKES</span></button>
+      <button id="liveWaterBtn" class="landing-control" type="button" aria-pressed="false" title="Toggle keyless live Hydro-Glance Open-Meteo river discharge & flood alerts"><span>WATER</span></button>
       <button id="bwToggleBtn" class="landing-control" type="button" aria-label="Toggle Black and White monochrome mode" aria-pressed="true"><span>B&amp;W</span></button>
       <button id="screenshotBtn" class="landing-control" type="button" aria-label="Reset map view"><span>RESET</span></button>
       <button id="settingsToggle" class="landing-control" type="button" aria-label="Open settings" aria-expanded="false"><span>SETTINGS</span></button>
@@ -40,8 +42,8 @@
   </header>
   <nav id="landingMenu" class="landing-popover glass" aria-label="Pipe-Web navigation" hidden>
     <span class="menu-group-label">ON-MAP MODULES (RECOMMENDED)</span>
-    <a href="#/" data-open-studio="flow">Flow, Storage &amp; Loss Simulator</a>
-    <a href="#/" data-open-studio="routes">Silk Road, IMEC &amp; Trade Routes</a>
+    <a href="#/" data-open-studio="flow">Flow, Storage &amp; Crisis Playbooks</a>
+    <a href="#/" data-open-studio="routes">Silk Road, 2000-Yr Timeline &amp; IMEC</a>
     <a href="#/" data-open-studio="hardware">Hardware-Box BOM Checker</a>
     <a href="#/" data-open-studio="datacenter">Data-Center-Planner Siting</a>
     <span class="menu-group-label">STANDALONE WORKSPACES</span>
@@ -60,7 +62,10 @@
         <span class="studio-kicker">PIPE-WEB · UNIFIED ON-MAP ENGINE</span>
         <strong>FLOW · STORAGE · LINKED REPOS</strong>
       </div>
-      <button id="studioCloseBtn" class="landing-icon" type="button" aria-label="Close simulator drawer">✕</button>
+      <div class="studio-header-btns">
+        <button id="studioExportBtn" class="landing-control" type="button" title="Download structured JSON research brief">EXPORT</button>
+        <button id="studioCloseBtn" class="landing-icon" type="button" aria-label="Close simulator drawer">✕</button>
+      </div>
     </div>
     <div class="studio-tabs" role="tablist">
       <button class="studio-tab active" data-studio-tab="flow" type="button" role="tab" aria-selected="true">FLOW &amp; LOSS</button>
@@ -69,6 +74,17 @@
       <button class="studio-tab" data-studio-tab="datacenter" type="button" role="tab" aria-selected="false">DATA CENTER</button>
     </div>
     <div id="studioTabFlow" class="studio-pane">
+      <div class="studio-playbooks">
+        <span class="studio-subhead">1-CLICK CRISIS PLAYBOOKS</span>
+        <div class="playbook-grid">
+          <button type="button" class="playbook-btn" data-playbook="taiwan_gpu">TAIWAN GPU SHOCK</button>
+          <button type="button" class="playbook-btn" data-playbook="hormuz_oil">HORMUZ OIL SHOCK</button>
+          <button type="button" class="playbook-btn" data-playbook="suez_imec">SUEZ → IMEC BYPASS</button>
+          <button type="button" class="playbook-btn" data-playbook="malacca_chips">MALACCA CHIP JAM</button>
+          <button type="button" class="playbook-btn" data-playbook="panama_drought">PANAMA DROUGHT</button>
+          <button type="button" class="playbook-btn" data-playbook="reset_normal">RESET NORMAL</button>
+        </div>
+      </div>
       <div class="studio-field-grid">
         <label>ORIGIN HUB<select id="studioSrcSel"></select></label>
         <label>DESTINATION HUB<select id="studioDstSel"></select></label>
@@ -87,7 +103,15 @@
       <div id="studioFlowOutput" class="studio-output"></div>
     </div>
     <div id="studioTabRoutes" class="studio-pane" hidden>
-      <p class="studio-note">Compare 2,000 years of Eurasian &amp; global trade corridors. Click any route to highlight its exact waypoints directly on the live Black &amp; White map.</p>
+      <div class="studio-timeline-box">
+        <div class="timeline-head">
+          <span class="studio-subhead">2,000-YEAR TRADE TIMELINE</span>
+          <b id="timelineEraLabel">2027 · AI GPU &amp; CHOKEPOINT ERA</b>
+        </div>
+        <input id="tradeTimelineSlider" class="timeline-slider" type="range" min="0" max="4" step="1" value="3" aria-label="Historical to future trade era">
+        <div class="timeline-ticks"><span>130 BCE</span><span>1500</span><span>1950</span><span>2027</span><span>2035</span></div>
+        <p id="timelineEraDesc" class="studio-note" style="margin:8px 0 0">Drag the timeline to watch trade corridors and vehicles evolve from Ancient Silk Road caravans to 2035 IMEC &amp; Arctic routes.</p>
+      </div>
       <div id="studioRoutesOutput" class="studio-output"></div>
     </div>
     <div id="studioTabHardware" class="studio-pane" hidden>
@@ -423,7 +447,7 @@ Nickel-Lithium LFP Battery Pack</textarea></label>
 <script src="src/routing/disruption.js"></script>
 <script src="src/ui/disruption-panel.js"></script>
 <script src="src/map/webgl-layer.js"></script>
-<script src="src/ui/landing.js?v=spacex-bw-3"></script>
-<script src="src/ui/map-studio.js?v=spacex-bw-3"></script>
+<script src="src/ui/landing.js?v=spacex-bw-4"></script>
+<script src="src/ui/map-studio.js?v=spacex-bw-4"></script>
 </body>
 </html>
