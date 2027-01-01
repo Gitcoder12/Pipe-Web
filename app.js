@@ -187,5 +187,9 @@
   });
 
   window.PipeWeb={getState:()=>({domain,network:domains[domain],paths,selected,objective:$("objective").value,origin:$("origin").value,destination:$("destination").value})};
-  populateSelects();updateRankLegend();renderMap();renderResults();
+  window.addEventListener("pipeweb:workspace-visible",e=>{
+    const t=e?.detail?.target;
+    if((t==="route-planner"||t==="intelligence")&&!paths.length)optimize();
+  });
+  populateSelects();updateRankLegend();optimize();
 })();

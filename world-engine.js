@@ -144,11 +144,33 @@
       upgradedPipes,
     });
 
+    const lossRes = typeof engine.computeDisruptionLossDamage === "function"
+      ? engine.computeDisruptionLossDamage(network, {
+          source: sourceId,
+          sink: sinkId,
+          resource: activeResource,
+          blockedChokepoints,
+          upgradedPipes,
+        })
+      : null;
+
     // Update monochrome HUD
     if ($("worldHudFlow")) $("worldHudFlow").textContent = `${flowRes.max_flow} units`;
     if ($("worldHudBottlenecks")) $("worldHudBottlenecks").textContent = String(flowRes.bottleneck_pipes.length);
-    if ($("worldHudFastest")) $("worldHudFastest").textContent = ranked.fastest ? `${ranked.fastest.total_days}d` : "SEVERED";
-    if ($("worldHudWidest")) $("worldHudWidest").textContent = ranked.widest ? `${ranked.widest.bottleneck_capacity} cap` : "0";
+    if ($("worldHudFastest")) {
+      $("worldHudFastest").textContent = lossRes
+        ? `${lossRes.flow_loss_pct}% loss · ~${lossRes.estimated_transit_loss_pct}% dmg`
+        : ranked.fastest
+          ? `${ranked.fastest.total_days}d`
+          : "SEVERED";
+    }
+    if ($("worldHudWidest")) {
+      $("worldHudWidest").textContent = lossRes
+        ? `~${lossRes.destination_min_cover_days}d reserve`
+        : ranked.widest
+          ? `${ranked.widest.bottleneck_capacity} cap`
+          : "0";
+    }
 
     // Draw pipes (width = capacity; dashed bright white = Min-Cut bottleneck)
     activeEdges.forEach((c, idx) => {
@@ -163,7 +185,7 @@
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2 - (idx % 2 === 0 ? 22 : -18);
       const d = `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
-      const width = Math.max(1.2, Math.min(6.5, c.effective_capacity / 22));
+      const width = Math.max(1.4, Math.min(6.5, c.effective_capacity / 22));
 
       el(
         "path",
@@ -171,15 +193,15 @@
           d,
           fill: "none",
           stroke: isBottleneck ? "#ffffff" : isFlowing ? "#d4d4d4" : "#4a4a4a",
-          "stroke-width": isBottleneck ? width + 1.2 : width,
-          "stroke-opacity": isBottleneck ? "1" : isFlowing ? ".88" : ".42",
+          "stroke-width": isBottleneck ? width + 1.4 : width,
+          "stroke-opacity": isBottleneck ? "1" : isFlowing ? ".9" : ".42",
           class: "world-route" + (isBottleneck ? " is-bottleneck" : ""),
         },
         svg
       );
 
       if (isFlowing && !paused) {
-        const dot = el("circle", { r: isBottleneck ? 3.8 : 2.6, fill: "#ffffff" }, svg);
+        const dot = el("circle", { r: isBottleneck ? 4.2 : 3.0, fill: "#ffffff" }, svg);
         dot.appendChild(
           el("animateMotion", {
             dur: `${Math.max(1.8, Math.min(6, Number(c.transit_days || 6) * 0.35))}s`,
@@ -197,19 +219,19 @@
           "text",
           {
             x: mx,
-            y: my - 4,
+            y: my - 5,
             "text-anchor": "middle",
-            fill: isBottleneck ? "#ffffff" : "#bdbdbd",
-            "font-size": isBottleneck ? 9 : 8,
+            fill: isBottleneck ? "#ffffff" : "#d0d0d0",
+            "font-size": isBottleneck ? 11 : 10,
             "font-family": "monospace",
-            "font-weight": isBottleneck ? "700" : "400",
+            "font-weight": isBottleneck ? "700" : "500",
           },
           svg
         ).textContent = labelText;
       }
     });
 
-    // Draw nodes with clean Frostpunk / AoE numeric resource badges
+    // Draw nodes with readable SpaceX monochrome numeric badges
     (network.nodes || []).forEach((n) => {
       const isSrc = n.id === sourceId;
       const isSink = n.id === sinkId;
@@ -230,10 +252,10 @@
         {
           cx: n.x,
           cy: n.y,
-          r: isSrc || isSink ? 19 : 14,
-          fill: isSrc ? "#ffffff" : "#0e0e0e",
+          r: isSrc || isSink ? 20 : 15,
+          fill: isSrc ? "#ffffff" : "#000000",
           stroke: "#ffffff",
-          "stroke-width": isSel || isSrc || isSink ? 2.2 : 1.1,
+          "stroke-width": isSel || isSrc || isSink ? 2.4 : 1.2,
           class: "node-ring",
         },
         g
@@ -243,8 +265,8 @@
         {
           cx: n.x,
           cy: n.y,
-          r: 4,
-          fill: isSrc ? "#080808" : "#ffffff",
+          r: 4.5,
+          fill: isSrc ? "#000000" : "#ffffff",
         },
         g
       );
@@ -252,12 +274,12 @@
         "text",
         {
           x: n.x,
-          y: n.y + 30,
+          y: n.y + 33,
           "text-anchor": "middle",
-          fill: "#f5f5f5",
-          "font-size": 9.5,
+          fill: "#ffffff",
+          "font-size": 11,
           "font-family": "monospace",
-          "font-weight": isSrc || isSink ? "700" : "500",
+          "font-weight": isSrc || isSink || isSel ? "700" : "500",
         },
         g
       ).textContent = n.region.toUpperCase();
@@ -268,10 +290,10 @@
           "text",
           {
             x: n.x,
-            y: n.y - 23,
+            y: n.y - 25,
             "text-anchor": "middle",
             fill: "#ffffff",
-            "font-size": 8.5,
+            "font-size": 10,
             "font-family": "monospace",
           },
           g
@@ -282,6 +304,12 @@
         selectedNodeId = n.id;
         renderAll();
       });
+      g.addEventListener("mouseenter", () => {
+        if (selectedNodeId !== n.id) {
+          selectedNodeId = n.id;
+          renderInspector(nodeById.get(selectedNodeId), flowRes, ranked, upgrades, lossRes);
+        }
+      });
       g.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -291,33 +319,53 @@
       });
     });
 
-    el("text", { x: 18, y: 24, fill: "#d4d4d4", "font-size": 9.5, "font-family": "monospace", "letter-spacing": 1.6 }, svg).textContent =
-      `MONOCHROME FLOW ATLAS · ${LENS_LABELS[activeLens]} · HOTKEYS: [L] LENS [R] NUMBERS [B] BOTTLENECKS`;
-    el("text", { x: 18, y: 504, fill: "#8c8c8c", "font-size": 9, "font-family": "monospace" }, svg).textContent =
-      "PIPE WIDTH = CAPACITY · DASHED = MIN-CUT BOTTLENECK · ~ APPROX ON MAP, EXACT CITATIONS IN INSPECTOR & ALMANAC";
+    el("text", { x: 18, y: 24, fill: "#e0e0e0", "font-size": 11, "font-family": "monospace", "letter-spacing": 1.4 }, svg).textContent =
+      `MONOCHROME FLOW & STORAGE ATLAS · ${LENS_LABELS[activeLens]} · HOVER OR CLICK ANY HUB`;
+    el("text", { x: 18, y: 504, fill: "#9e9e9e", "font-size": 10.5, "font-family": "monospace" }, svg).textContent =
+      "PIPE WIDTH = CAPACITY · DASHED = MIN-CUT BOTTLENECK · TOGGLE CHOKEPOINTS ABOVE TO SIMULATE CRISIS LOSS & STORAGE BUFFER";
 
-    renderInspector(nodeById.get(selectedNodeId), flowRes, ranked, upgrades);
-    renderPathAndHardwarePanels(ranked, upgrades);
+    renderInspector(nodeById.get(selectedNodeId), flowRes, ranked, upgrades, lossRes);
+    renderPathAndHardwarePanels(ranked, lossRes);
   }
 
-  function renderInspector(node, flowRes, ranked, upgrades) {
+  function renderInspector(node, flowRes, ranked, upgrades, lossRes) {
     if (!node) return;
     if ($("worldSelectedName")) $("worldSelectedName").textContent = node.name;
     if ($("worldSelectedRole")) $("worldSelectedRole").textContent = `${node.region} · ${node.role.replace(/_/g, " ")}`;
-    if ($("worldSelectedStatus")) $("worldSelectedStatus").textContent = flowRes.status.toUpperCase();
+    if ($("worldSelectedStatus")) {
+      const exp = node.loss_and_damage ? `EXPOSURE: ${node.loss_and_damage.crisis_exposure}` : flowRes.status.toUpperCase();
+      $("worldSelectedStatus").textContent = exp;
+    }
     if ($("worldSelectedSupply")) $("worldSelectedSupply").textContent = `${Object.keys(node.resources || {}).length} resources`;
     if ($("worldSelectedDemand")) $("worldSelectedDemand").textContent = `${flowRes.max_flow} max flow`;
 
     const resEntries = Object.entries(node.resources || {});
+    const reserves = Array.isArray(node.storage_reserves) ? node.storage_reserves : [];
+    const ld = node.loss_and_damage || null;
     if ($("worldSelectedDetail")) {
-      $("worldSelectedDetail").innerHTML = resEntries.length
-        ? resEntries
+      const resHtml = resEntries
+        .map(
+          ([rid, r]) =>
+            `<div class="world-route-row"><span>${escapeHtml(rid.replace(/_/g, " ").toUpperCase())}</span><b>${escapeHtml(r.approx)}</b><small>Cited: ${escapeHtml(r.exact_cited)} ${escapeHtml(r.unit)} (±${escapeHtml(r.uncertainty_pct)}%, ${escapeHtml(r.year)} · ${escapeHtml(r.source)})</small></div>`
+        )
+        .join("");
+      const storageHtml = reserves.length
+        ? `<div class="world-routes-title">STRATEGIC STORAGE AREAS</div>` +
+          reserves
             .map(
-              ([rid, r]) =>
-                `<div class="world-route-row"><span>${escapeHtml(rid.replace(/_/g, " ").toUpperCase())}</span><b>${escapeHtml(r.approx)}</b><small>Cited: ${escapeHtml(r.exact_cited)} ${escapeHtml(r.unit)} (±${escapeHtml(r.uncertainty_pct)}%, ${escapeHtml(r.year)} · ${escapeHtml(r.source)})</small></div>`
+              (s) =>
+                `<div class="world-route-row"><span>${escapeHtml(s.type.toUpperCase())}</span><b>${escapeHtml(s.facility)}</b><small>${escapeHtml(s.capacity)} · ~${escapeHtml(s.days_cover)} days cover (${escapeHtml(s.source)})</small></div>`
             )
             .join("")
-        : "Transit hub — click origin/destination above to analyze pipe flows.";
+        : "";
+      const lossHtml = ld
+        ? `<div class="world-routes-title">LOSS, DAMAGE &amp; CRISIS PREVENTION</div>` +
+          `<div class="world-route-row"><span>TRANSIT LOSS · CRISIS EXPOSURE</span><b>~${escapeHtml(ld.transit_loss_pct)}% loss · ${escapeHtml(ld.crisis_exposure)}</b><small>${escapeHtml(ld.primary_risk)}</small></div>` +
+          (ld.prevention_measures || [])
+            .map((m) => `<div class="world-route-row"><small>• ${escapeHtml(m)}</small></div>`)
+            .join("")
+        : "";
+      $("worldSelectedDetail").innerHTML = (resHtml + storageHtml + lossHtml) || "Select any region node on the map.";
     }
 
     const routesBox = $("worldSelectedRoutes");
@@ -352,11 +400,26 @@
     }
   }
 
-  function renderPathAndHardwarePanels(ranked) {
+  function renderPathAndHardwarePanels(ranked, lossRes) {
+    const lossEl = $("worldLossDamage");
+    if (lossEl && lossRes) {
+      const delayTxt = lossRes.added_delay_days != null ? `+${lossRes.added_delay_days} days reroute delay` : "Direct routes severed";
+      const reservesHtml = (lossRes.destination_storage_reserves || [])
+        .map((r) => `<div class="world-route-row"><span>DESTINATION STORAGE RESERVE</span><b>${escapeHtml(r.facility)}</b><small>${escapeHtml(r.capacity)} · ~${escapeHtml(r.days_cover)} days buffer</small></div>`)
+        .join("");
+      const prevHtml = (lossRes.prevention_measures || [])
+        .map((p) => `<div class="world-route-row"><small>• ${escapeHtml(p)}</small></div>`)
+        .join("");
+      lossEl.innerHTML =
+        `<div class="world-route-row"><span>DISRUPTION SEVERITY (${escapeHtml(lossRes.source.toUpperCase())} → ${escapeHtml(lossRes.sink.toUpperCase())})</span><b>${escapeHtml(lossRes.severity)} · -${escapeHtml(lossRes.flow_loss_pct)}% FLOW (${escapeHtml(lossRes.baseline_max_flow)} → ${escapeHtml(lossRes.current_max_flow)})</b><small>Est. transit/spoilage loss: ~${escapeHtml(lossRes.estimated_transit_loss_pct)}% · ${escapeHtml(delayTxt)} · Buffer under shock: ~${escapeHtml(lossRes.effective_buffer_days_under_shock)} days</small></div>` +
+        reservesHtml +
+        prevHtml;
+    }
+
     const pathEl = $("worldPathCompare");
     if (pathEl) {
       if (!ranked.fastest) {
-        pathEl.innerHTML = "<p>All corridors severed under current chokepoint outage. Unblock a chokepoint or add a bypass.</p>";
+        pathEl.innerHTML = "<p>All corridors severed under current chokepoint outage. Unblock a chokepoint or activate overland/storage bypass.</p>";
       } else {
         const cards = [
           ["FASTEST PATH (MIN DAYS)", ranked.fastest],
@@ -506,6 +569,17 @@
       }
     });
   }
+
+  window.addEventListener("pipeweb:focus-node", (e) => {
+    const nid = e && e.detail && e.detail.nodeId;
+    if (!nid || !network) return;
+    selectedNodeId = nid;
+    if (nid !== sinkId) {
+      sourceId = nid;
+      if ($("worldSourceSel")) $("worldSourceSel").value = sourceId;
+    }
+    renderAll();
+  });
 
   fetch("data/global-resource-network.json")
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))

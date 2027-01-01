@@ -423,6 +423,94 @@
     };
   }
 
+  function computeDisruptionLossDamage(
+    network,
+    { source, sink, resource = "all", blockedChokepoints = [], upgradedPipes = {} } = {}
+  ) {
+    const nodeById = new Map((network.nodes || []).map((n) => [n.id, n]));
+    const srcNode = nodeById.get(source) || {};
+    const sinkNode = nodeById.get(sink) || {};
+
+    const baselineFlow = computeMaxFlowMinCut(network, {
+      source,
+      sink,
+      resource,
+      blockedChokepoints: [],
+      upgradedPipes: {},
+    });
+    const currentFlow = computeMaxFlowMinCut(network, {
+      source,
+      sink,
+      resource,
+      blockedChokepoints,
+      upgradedPipes,
+    });
+    const baselinePaths = rankResourcePaths(network, { source, sink, resource, blockedChokepoints: [] });
+    const currentPaths = rankResourcePaths(network, { source, sink, resource, blockedChokepoints, upgradedPipes });
+
+    const lostFlowUnits = Math.max(0, baselineFlow.max_flow - currentFlow.max_flow);
+    const flowLossPct =
+      baselineFlow.max_flow > 0
+        ? Math.round((lostFlowUnits / baselineFlow.max_flow) * 100)
+        : 0;
+    const baseDays = baselinePaths.fastest ? baselinePaths.fastest.total_days : null;
+    const curDays = currentPaths.fastest ? currentPaths.fastest.total_days : null;
+    const addedDelayDays =
+      baseDays != null && curDays != null ? Math.max(0, curDays - baseDays) : null;
+
+    const baseTransitLoss =
+      Number((srcNode.loss_and_damage && srcNode.loss_and_damage.transit_loss_pct) || 0.8);
+    const rerouteDamagePenalty = addedDelayDays != null ? addedDelayDays * 0.15 : flowLossPct > 0 ? 4.5 : 0;
+    const estimatedTransitLossPct = Number((baseTransitLoss + rerouteDamagePenalty).toFixed(2));
+
+    const sinkReserves = Array.isArray(sinkNode.storage_reserves) ? sinkNode.storage_reserves : [];
+    const srcReserves = Array.isArray(srcNode.storage_reserves) ? srcNode.storage_reserves : [];
+    const minCoverDays = sinkReserves.length
+      ? Math.min(...sinkReserves.map((r) => Number(r.days_cover || 0)))
+      : 30;
+    const effectiveBufferDays =
+      flowLossPct >= 100
+        ? minCoverDays
+        : flowLossPct > 0
+          ? Math.round(minCoverDays / (flowLossPct / 100))
+          : minCoverDays;
+
+    const severity =
+      currentFlow.max_flow === 0
+        ? "CRITICAL_SEVERED"
+        : flowLossPct >= 50
+          ? "SEVERE_LOSS"
+          : flowLossPct > 0
+            ? "DEGRADED_FLOW"
+            : "NOMINAL";
+
+    const prevention = Array.from(
+      new Set([
+        ...((srcNode.loss_and_damage && srcNode.loss_and_damage.prevention_measures) || []),
+        ...((sinkNode.loss_and_damage && sinkNode.loss_and_damage.prevention_measures) || []),
+      ])
+    ).slice(0, 4);
+
+    return {
+      source,
+      sink,
+      resource,
+      blocked_chokepoints: blockedChokepoints,
+      baseline_max_flow: baselineFlow.max_flow,
+      current_max_flow: currentFlow.max_flow,
+      lost_flow_units: lostFlowUnits,
+      flow_loss_pct: flowLossPct,
+      added_delay_days: addedDelayDays,
+      estimated_transit_loss_pct: estimatedTransitLossPct,
+      severity,
+      destination_storage_reserves: sinkReserves,
+      origin_storage_reserves: srcReserves,
+      destination_min_cover_days: minCoverDays,
+      effective_buffer_days_under_shock: effectiveBufferDays,
+      prevention_measures: prevention,
+    };
+  }
+
   return {
     filterCorridors,
     computeMaxFlowMinCut,
@@ -430,5 +518,6 @@
     recommendPipeUpgrades,
     classifyHardwareComponent,
     evaluateHardwareBomAvailability,
+    computeDisruptionLossDamage,
   };
 });

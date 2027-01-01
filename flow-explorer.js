@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);if(!$("flowMap")||!window.L)return;
 const map=L.map("flowMap",{worldCopyJump:true,zoomControl:true,minZoom:2}).setView([22,12],2);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:8,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,crossOrigin:true,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 const reporters={"356":{name:"India",lat:20.59,lng:78.96},"156":{name:"China",lat:35.86,lng:104.19},"842":{name:"United States",lat:37.09,lng:-95.71},"276":{name:"Germany",lat:51.16,lng:10.45},"392":{name:"Japan",lat:36.2,lng:138.25}};
 const coords={"156":[35.86,104.19],"842":[37.09,-95.71],"784":[23.42,53.85],"702":[1.35,103.82],"682":[23.89,45.08],"410":[35.91,127.77],"392":[36.2,138.25],"276":[51.16,10.45],"528":[52.13,5.29],"826":[55.37,-3.43],"250":[46.23,2.21],"380":[41.87,12.56],"724":[40.46,-3.75],"356":[20.59,78.96],"360":[-0.79,113.92],"458":[4.21,101.98],"764":[15.87,100.99],"704":[14.05,108.27],"36":[-25.27,133.77],"76":[-14.23,-51.92],"124":[56.13,-106.35],"484":[23.63,-102.55],"710":[-30.56,22.94],"566":[9.08,8.67],"818":[26.82,30.8],"12":[28.03,1.66],"504":[31.79,-7.09],"364":[32.43,53.69],"634":[25.35,51.18],"414":[29.31,47.48],"512":[21.47,55.98],"792":[38.96,35.24],"643":[61.52,105.32],"616":[51.92,19.15],"203":[49.82,15.47],"208":[56.26,9.5],"752":[60.12,18.64],"578":[60.47,8.47],"032":[-38.42,-63.62]};
 const goods=[["2709","Crude oil"],["2701","Coal"],["271111","Liquefied natural gas"],["2710","Refined petroleum"],["all","All goods"]];
