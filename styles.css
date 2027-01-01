@@ -1158,19 +1158,106 @@ body.bw-monochrome #liveHazardsBtn[aria-pressed="true"]{
 
 .studio-bottleneck-pipe{animation:pipeDash 1.2s linear infinite}
 .live-quake-ring{filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
-.pipeweb-vehicle-icon{background:transparent;border:0;pointer-events:auto}
+.pipeweb-vehicle-icon,.pipeweb-rig-icon{background:transparent;border:0;pointer-events:auto}
 .pipeweb-vehicle-wrap{
-  width:24px;
-  height:24px;
+  width:32px;
+  height:32px;
   display:flex;
   align-items:center;
   justify-content:center;
-  filter:drop-shadow(0 0 6px rgba(255,255,255,.85));
+  filter:drop-shadow(0 0 7px rgba(255,255,255,.9));
   will-change:transform;
 }
-.pipeweb-vehicle-wrap svg{width:22px;height:22px;display:block}
+.pipeweb-vehicle-wrap svg{width:30px;height:30px;display:block}
+.pipeweb-rig-wrap{
+  width:28px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.75));
+  transition:transform .15s ease;
+}
+.pipeweb-rig-wrap:hover{transform:scale(1.18)}
+.pipeweb-rig-wrap svg{width:26px;height:26px;display:block}
+
+/* Clean SpaceX OPTIONS popover */
+.landing-options{
+  position:absolute;
+  top:60px;
+  right:0;
+  z-index:18;
+  width:min(360px,calc(100vw - 24px));
+  padding:14px;
+  border-radius:0;
+  border-top:0;
+  background:rgba(4,4,4,.97)!important;
+  border-color:rgba(255,255,255,.24)!important;
+}
+.landing-options[hidden]{display:none!important}
+.options-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  margin-top:6px;
+}
+.options-grid .landing-control{width:100%;min-height:36px;padding:0 8px;font-size:10.5px}
+.options-status{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,.14);
+  font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#c8c8c8;
+}
+.landing-options .flow-legend{
+  position:static!important;
+  display:flex!important;
+  flex-direction:column;
+  gap:6px;
+  margin-top:10px;
+  padding:8px 10px!important;
+  border:1px solid rgba(255,255,255,.14);
+  max-width:none;
+}
+
+/* 3-Second Karpathy Popup KPI Strip */
+.popup-kpi-strip{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(80px,1fr));
+  gap:6px;
+  margin:8px 0 10px;
+}
+.popup-kpi-strip > div{
+  padding:7px 8px;
+  border:1px solid rgba(255,255,255,.22);
+  background:#0c0c0c;
+}
+.popup-kpi-strip span{display:block;font:9.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:#9a9a9a}
+.popup-kpi-strip b{display:block;margin-top:2px;font:700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#ffffff}
+
+/* Collapsible Custom Route Controls inside SIMULATE */
+.studio-advanced{
+  border:1px solid rgba(255,255,255,.18);
+  background:#080808;
+  padding:9px 11px;
+  margin-bottom:12px;
+}
+.studio-advanced summary{
+  cursor:pointer;
+  font:700 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.1em;
+  color:#d8d8d8;
+  user-select:none;
+}
+.studio-advanced summary:hover{color:#ffffff}
+
 body.bw-monochrome #vehiclesToggleBtn[aria-pressed="true"],
-body.bw-monochrome #liveWaterBtn[aria-pressed="true"]{
+body.bw-monochrome #oilRigsToggleBtn[aria-pressed="true"],
+body.bw-monochrome #liveWaterBtn[aria-pressed="true"],
+body.bw-monochrome #optionsToggleBtn[aria-expanded="true"]{
   background:#ffffff;
   color:#000000;
   border-color:#ffffff;
@@ -1189,11 +1276,11 @@ body.bw-monochrome #liveWaterBtn[aria-pressed="true"]{
   gap:6px;
 }
 .playbook-btn{
-  padding:7px 8px;
+  padding:8px 8px;
   background:#000000;
   border:1px solid rgba(255,255,255,.32);
   color:#ffffff;
-  font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font:700 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   letter-spacing:.08em;
   text-transform:uppercase;
   cursor:pointer;
@@ -1220,6 +1307,16 @@ body.bw-monochrome #liveWaterBtn[aria-pressed="true"]{
   font:10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color:#9c9c9c;
 }
+@media(min-width:960px){
+  body.studio-drawer-open .layer-tray{
+    transform:translateX(-454px);
+    transition:transform .2s ease;
+  }
+}
+.pipeweb-res-popup .popup-section{margin-top:6px;padding-top:6px}
+.pipeweb-res-popup .popup-kpi-strip{margin:6px 0 6px}
+.pipeweb-res-popup .popup-kpi-strip > div{padding:5px 7px}
+.pipeweb-res-popup .popup-cta-row{margin-top:8px}
 @media(max-width:767px){
   .atlas-search-wrap{display:none}
   .map-studio-drawer{width:100vw}

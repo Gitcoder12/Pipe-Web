@@ -596,21 +596,21 @@ const hubBadgeOffsets={
  "id-jakarta-sulawesi":[28,22]
 };
 function buildLocationPopupHtml(node,matchingEntries){
- const resItems=matchingEntries.slice(0,5).map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+")</small></li>").join("");
+ const resItems=matchingEntries.slice(0,3).map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+"</li>").join("");
  const reserves=Array.isArray(node.storage_reserves)?node.storage_reserves:[];
- const storageHtml=reserves.length
-  ? '<div class="popup-section"><h5>STORAGE &amp; RESERVE AREAS</h5><ul>'+reserves.map(r=>"<li><b>"+esc(r.facility)+"</b> — "+esc(r.capacity)+" <span class=\"popup-pill\">~"+esc(r.days_cover)+"d COVER</span></li>").join("")+"</ul></div>"
-  : "";
+ const topReserve=reserves[0]||null;
+ const minCover=reserves.length?Math.min(...reserves.map(r=>Number(r.days_cover||0))):30;
  const ld=node.loss_and_damage||null;
- const haz=node.deepmap_hazard||null;
  const dc=node.datacenter_profile||null;
- const lossHtml=ld
-  ? '<div class="popup-section"><h5>LOSS, DAMAGE &amp; CRISIS PREVENTION</h5><div class="popup-meta-row"><span>EXPOSURE: <b>'+esc(ld.crisis_exposure)+'</b></span><span>TRANSIT LOSS: <b>~'+esc(ld.transit_loss_pct)+'%</b></span></div><p class="popup-risk">'+esc(ld.primary_risk)+'</p><ul class="popup-prev">'+(ld.prevention_measures||[]).slice(0,2).map(m=>"<li>"+esc(m)+"</li>").join("")+"</ul></div>"
+ const kpiHtml='<div class="popup-kpi-strip"><div><span>BACKUP STOCK</span><b>~'+esc(minCover)+' DAYS</b></div><div><span>CRISIS RISK</span><b>'+esc(ld?ld.crisis_exposure:"MODERATE")+'</b></div><div><span>AI GRID</span><b>'+esc(dc?dc.power_gw+" GW":"—")+'</b></div></div>';
+ const storageHtml=topReserve
+  ? '<div class="popup-section"><h5>MAIN RESERVE</h5><p class="popup-risk"><b>'+esc(topReserve.facility)+'</b> — '+esc(topReserve.capacity)+'</p></div>'
   : "";
- const repoHtml=(haz||dc)
-  ? '<div class="popup-section"><h5>LINKED REPOS (DEEPMAP · HYDRO-GLANCE · DC-PLANNER)</h5><div class="popup-meta-row">'+(haz?'<span>HAZARD: <b>'+esc(haz.hazard_index)+'/100 ('+esc(haz.seismic_risk)+')</b></span>':'')+(dc?'<span>AI GRID: <b>'+esc(dc.power_gw)+' GW</b></span>':'')+'</div><div class="popup-live-hydro" data-hydro-lat="'+esc(node.lat)+'" data-hydro-lon="'+esc(node.lon)+'">Hydro-Glance live weather/river check loading…</div></div>'
+ const prevLine=ld&&Array.isArray(ld.prevention_measures)&&ld.prevention_measures[0]
+  ? '<div class="popup-section"><h5>CRISIS PREVENTION</h5><p class="popup-risk">'+esc(ld.prevention_measures[0])+'</p></div>'
   : "";
- return '<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><div class="popup-coords">'+esc(Number(node.lat).toFixed(1))+'°, '+esc(Number(node.lon).toFixed(1))+'° · '+esc(node.region.toUpperCase())+'</div>'+(resItems?'<div class="popup-section"><h5>KEY RESOURCES</h5><ul>'+resItems+'</ul></div>':"")+storageHtml+lossHtml+repoHtml+'<div class="popup-cta-row"><button type="button" class="popup-sim-btn" data-sim-node="'+esc(node.id)+'">SIMULATE FLOW &amp; LOSS →</button><button type="button" class="popup-dc-btn" data-dc-node="'+esc(node.id)+'">DATA CENTER AUDIT</button></div></div>';
+ const hydroHtml='<div class="popup-live-hydro" data-hydro-lat="'+esc(node.lat)+'" data-hydro-lon="'+esc(node.lon)+'">Live weather loading…</div>';
+ return '<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4>'+kpiHtml+(resItems?'<div class="popup-section"><h5>TOP OUTPUTS</h5><ul>'+resItems+'</ul></div>':"")+storageHtml+prevLine+hydroHtml+'<div class="popup-cta-row"><button type="button" class="popup-sim-btn" data-sim-node="'+esc(node.id)+'">SIMULATE CRISIS →</button><button type="button" class="popup-dc-btn" data-dc-node="'+esc(node.id)+'">AI SITE SCORE</button></div></div>';
 }
 function renderLandingResourceOverlay(lens){
  activeResourceLens=lens||"all";

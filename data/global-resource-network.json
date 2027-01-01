@@ -3447,5 +3447,139 @@
         }
       ]
     }
+  ],
+  "oil_rigs": [
+    {
+      "id": "rig-safaniya",
+      "name": "Safaniya & Persian Gulf Offshore",
+      "lat": 28,
+      "lon": 48.8,
+      "type": "Offshore Platform Cluster",
+      "output": "~1.3M bbl/d",
+      "reserve_link": "Fujairah / Yanbu Bypass Storage",
+      "risk": "Strait of Hormuz closure",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-us-gom",
+      "name": "US Gulf Deepwater Rigs (Thunder Horse / Mars)",
+      "lat": 27.8,
+      "lon": -90.4,
+      "type": "Ultra-Deepwater Offshore",
+      "output": "~1.8M bbl/d",
+      "reserve_link": "US SPR Gulf Salt Caverns",
+      "risk": "Category 4–5 Gulf hurricanes",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-permian",
+      "name": "Permian Basin Onshore Rig Belt (TX/NM)",
+      "lat": 31.9,
+      "lon": -102.3,
+      "type": "Onshore Shale Rig Cluster",
+      "output": "~6.3M bbl/d",
+      "reserve_link": "Cushing & US SPR Pipelines",
+      "risk": "Pipeline takeaway & winter freeze",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-north-sea",
+      "name": "North Sea Offshore (Johan Sverdrup / Brent)",
+      "lat": 58.9,
+      "lon": 2.5,
+      "type": "Offshore Platform Cluster",
+      "output": "~1.7M bbl/d",
+      "reserve_link": "Rotterdam / IEA 90-Day Reserves",
+      "risk": "North Sea storms & subsea cable/pipe sabotage",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-mumbai-high",
+      "name": "Mumbai High & KG-D6 Offshore (India)",
+      "lat": 19.4,
+      "lon": 71.3,
+      "type": "Offshore Crude & Gas Rigs",
+      "output": "~0.35M bbl/d eq",
+      "reserve_link": "ISPRL Underground Rock Caverns",
+      "risk": "Arabian Sea cyclones & monsoon swells",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-brazil-presalt",
+      "name": "Brazil Pre-Salt Santos Basin FPSOs",
+      "lat": -24.8,
+      "lon": -42.5,
+      "type": "Ultra-Deepwater FPSO Fleet",
+      "output": "~2.6M bbl/d",
+      "reserve_link": "Santos Atlantic Tank Farms",
+      "risk": "Deepwater subsea tie-back maintenance",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-guyana",
+      "name": "Guyana Stabroek Offshore FPSOs",
+      "lat": 8.1,
+      "lon": -57.1,
+      "type": "Deepwater FPSO Cluster",
+      "output": "~0.65M bbl/d",
+      "reserve_link": "Atlantic Floating Storage",
+      "risk": "Regional maritime tension",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-niger-delta",
+      "name": "Niger Delta / Bonga Offshore (West Africa)",
+      "lat": 4.5,
+      "lon": 5.4,
+      "type": "Offshore & Delta Platforms",
+      "output": "~1.3M bbl/d",
+      "reserve_link": "Dangote Lekki Tank Farm",
+      "risk": "Gulf of Guinea maritime security",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-caspian",
+      "name": "Caspian Offshore (Azeri-Chirag / Kashagan)",
+      "lat": 40.2,
+      "lon": 51.2,
+      "type": "Inland Sea Platforms",
+      "output": "~1.0M bbl/d",
+      "reserve_link": "Baku–Tbilisi–Ceyhan & Aktau Tanks",
+      "risk": "Export pipeline bottleneck",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-bohai",
+      "name": "Bohai Bay & South China Sea Offshore",
+      "lat": 38.6,
+      "lon": 119.5,
+      "type": "Offshore Platform Cluster",
+      "output": "~0.9M bbl/d",
+      "reserve_link": "Zhanjiang & Dalian National Caverns",
+      "risk": "Pacific typhoons & sea-lane tension",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-arctic",
+      "name": "Arctic Prirazlomnoye & Yamal Platforms",
+      "lat": 69.3,
+      "lon": 57.3,
+      "type": "Ice-Resistant Offshore Rig",
+      "output": "~0.45M bbl/d + LNG",
+      "reserve_link": "Murmansk Arctic Terminals",
+      "risk": "Polar sea-ice & winter isolation",
+      "source": "eia-ei-2025"
+    },
+    {
+      "id": "rig-nw-shelf",
+      "name": "Australia NW Shelf Offshore Gas/LNG Rigs",
+      "lat": -19.6,
+      "lon": 116.1,
+      "type": "Offshore Gas / FLNG Platforms",
+      "output": "~81 Mt/yr LNG",
+      "reserve_link": "Pilbara Cryogenic LNG Tanks",
+      "risk": "Category 5 cyclone shutdowns",
+      "source": "eia-ei-2025"
+    }
   ]
 }

@@ -8,11 +8,11 @@
   <meta name="description" content="Pipe-Web — monochrome global intelligence atlas for resource flows, GPU supply chains, and bottleneck routing.">
   <title>Pipe-Web — Global Flow Atlas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=spacex-bw-4">
-  <link rel="stylesheet" href="compute-flow.css?v=spacex-bw-4">
-  <link rel="stylesheet" href="military-data.css?v=spacex-bw-4">
-  <link rel="stylesheet" href="coverage-gaps.css?v=spacex-bw-4">
-  <link rel="stylesheet" href="world-engine.css?v=spacex-bw-4">
+  <link rel="stylesheet" href="styles.css?v=spacex-bw-5">
+  <link rel="stylesheet" href="compute-flow.css?v=spacex-bw-5">
+  <link rel="stylesheet" href="military-data.css?v=spacex-bw-5">
+  <link rel="stylesheet" href="coverage-gaps.css?v=spacex-bw-5">
+  <link rel="stylesheet" href="world-engine.css?v=spacex-bw-5">
   <link rel="stylesheet" href="disruption-panel.css">
 </head>
 <body class="bw-monochrome">
@@ -27,26 +27,39 @@
       <a class="landing-brand" href="#/" aria-label="Pipe-Web home">PIPE-WEB</a>
     </div>
     <div class="atlas-search-wrap" role="search">
-      <input id="atlasSearchInput" class="atlas-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search hub, resource, Silk Road, GPU, Uranium, SPR...  (/)" aria-label="Search hubs, resources, and trade routes">
+      <input id="atlasSearchInput" class="atlas-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search country, oil rig, GPU, Silk Road, Uranium...  (/)" aria-label="Search hubs, oil rigs, resources, and trade routes">
       <div id="atlasSearchResults" class="atlas-search-results glass" hidden></div>
     </div>
     <div class="landing-actions">
       <button id="studioToggleBtn" class="landing-control is-cta" type="button" aria-expanded="false" aria-controls="mapStudioDrawer"><span>SIMULATE</span></button>
-      <button id="vehiclesToggleBtn" class="landing-control" type="button" aria-pressed="true" title="Toggle animated modeled ships, aircraft, trains, trucks & caravans"><span>VEHICLES</span></button>
-      <button id="liveHazardsBtn" class="landing-control" type="button" aria-pressed="false" title="Toggle keyless live USGS M4.5+ Earthquakes"><span>QUAKES</span></button>
-      <button id="liveWaterBtn" class="landing-control" type="button" aria-pressed="false" title="Toggle keyless live Hydro-Glance Open-Meteo river discharge & flood alerts"><span>WATER</span></button>
-      <button id="bwToggleBtn" class="landing-control" type="button" aria-label="Toggle Black and White monochrome mode" aria-pressed="true"><span>B&amp;W</span></button>
-      <button id="screenshotBtn" class="landing-control" type="button" aria-label="Reset map view"><span>RESET</span></button>
-      <button id="settingsToggle" class="landing-control" type="button" aria-label="Open settings" aria-expanded="false"><span>SETTINGS</span></button>
+      <button id="optionsToggleBtn" class="landing-control" type="button" aria-expanded="false" aria-controls="landingOptions"><span>OPTIONS</span></button>
     </div>
   </header>
+  <section id="landingOptions" class="landing-options glass" aria-label="Map layers and live feeds" hidden>
+    <span class="menu-group-label">MAP SPRITES &amp; LIVE FEEDS</span>
+    <div class="options-grid">
+      <button id="vehiclesToggleBtn" class="landing-control" type="button" aria-pressed="true"><span>SHIPS &amp; VEHICLES: ON</span></button>
+      <button id="oilRigsToggleBtn" class="landing-control" type="button" aria-pressed="true"><span>OIL RIGS (12): ON</span></button>
+      <button id="liveHazardsBtn" class="landing-control" type="button" aria-pressed="false"><span>LIVE QUAKES (USGS)</span></button>
+      <button id="liveWaterBtn" class="landing-control" type="button" aria-pressed="false"><span>LIVE WATER (FLOOD)</span></button>
+      <button id="bwToggleBtn" class="landing-control" type="button" aria-pressed="true"><span>BLACK &amp; WHITE: ON</span></button>
+      <button id="screenshotBtn" class="landing-control" type="button"><span>RESET VIEW</span></button>
+      <button id="settingsToggle" class="landing-control" type="button" aria-expanded="false"><span>CUSTOM API KEYS</span></button>
+      <button id="seaAisToggle" class="live-toggle-btn" type="button" aria-pressed="false" hidden>LIVE AIS: OFF</button>
+    </div>
+    <div class="options-status">
+      <span id="feedPulse" class="feed-pulse"></span>
+      <span id="liveCounts">Select any region, oil rig, or route to inspect</span>
+    </div>
+    <aside class="flow-legend" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OSM roads/pipes at zoom 7+</span></span></aside>
+  </section>
   <nav id="landingMenu" class="landing-popover glass" aria-label="Pipe-Web navigation" hidden>
-    <span class="menu-group-label">ON-MAP MODULES (RECOMMENDED)</span>
-    <a href="#/" data-open-studio="flow">Flow, Storage &amp; Crisis Playbooks</a>
-    <a href="#/" data-open-studio="routes">Silk Road, 2000-Yr Timeline &amp; IMEC</a>
-    <a href="#/" data-open-studio="hardware">Hardware-Box BOM Checker</a>
+    <span class="menu-group-label">ON-MAP SIMULATOR</span>
+    <a href="#/" data-open-studio="flow">Extreme Crisis Simulator</a>
+    <a href="#/" data-open-studio="routes">Silk Road &amp; 2,000-Yr Timeline</a>
+    <a href="#/" data-open-studio="hardware">Hardware-Box BOM Check</a>
     <a href="#/" data-open-studio="datacenter">Data-Center-Planner Siting</a>
-    <span class="menu-group-label">STANDALONE WORKSPACES</span>
+    <span class="menu-group-label">EXTRA TOOLS</span>
     <a href="#worldEngine">Full-Page Flow Engine</a>
     <a href="#/route-planner">Route planner</a>
     <a href="#disruption-lab">Disruption simulator</a>
@@ -59,47 +72,50 @@
   <aside id="mapStudioDrawer" class="map-studio-drawer glass" aria-label="Pipe-Web On-Map Simulator" hidden>
     <div class="studio-header">
       <div>
-        <span class="studio-kicker">PIPE-WEB · UNIFIED ON-MAP ENGINE</span>
-        <strong>FLOW · STORAGE · LINKED REPOS</strong>
+        <span class="studio-kicker">PIPE-WEB · EXTREME SCENARIO ENGINE</span>
+        <strong>CRISIS · RESERVES · ROUTES</strong>
       </div>
       <div class="studio-header-btns">
-        <button id="studioExportBtn" class="landing-control" type="button" title="Download structured JSON research brief">EXPORT</button>
+        <button id="studioExportBtn" class="landing-control" type="button" title="Download JSON research brief">EXPORT</button>
         <button id="studioCloseBtn" class="landing-icon" type="button" aria-label="Close simulator drawer">✕</button>
       </div>
     </div>
     <div class="studio-tabs" role="tablist">
-      <button class="studio-tab active" data-studio-tab="flow" type="button" role="tab" aria-selected="true">FLOW &amp; LOSS</button>
+      <button class="studio-tab active" data-studio-tab="flow" type="button" role="tab" aria-selected="true">CRISIS</button>
       <button class="studio-tab" data-studio-tab="routes" type="button" role="tab" aria-selected="false">SILK ROAD</button>
-      <button class="studio-tab" data-studio-tab="hardware" type="button" role="tab" aria-selected="false">HARDWARE-BOX</button>
-      <button class="studio-tab" data-studio-tab="datacenter" type="button" role="tab" aria-selected="false">DATA CENTER</button>
+      <button class="studio-tab" data-studio-tab="hardware" type="button" role="tab" aria-selected="false">HARDWARE</button>
+      <button class="studio-tab" data-studio-tab="datacenter" type="button" role="tab" aria-selected="false">AI SITES</button>
     </div>
     <div id="studioTabFlow" class="studio-pane">
       <div class="studio-playbooks">
-        <span class="studio-subhead">1-CLICK CRISIS PLAYBOOKS</span>
+        <span class="studio-subhead">1-CLICK EXTREME SCENARIOS</span>
         <div class="playbook-grid">
-          <button type="button" class="playbook-btn" data-playbook="taiwan_gpu">TAIWAN GPU SHOCK</button>
+          <button type="button" class="playbook-btn" data-playbook="taiwan_gpu">AI GPU BLACKOUT</button>
           <button type="button" class="playbook-btn" data-playbook="hormuz_oil">HORMUZ OIL SHOCK</button>
-          <button type="button" class="playbook-btn" data-playbook="suez_imec">SUEZ → IMEC BYPASS</button>
-          <button type="button" class="playbook-btn" data-playbook="malacca_chips">MALACCA CHIP JAM</button>
-          <button type="button" class="playbook-btn" data-playbook="panama_drought">PANAMA DROUGHT</button>
+          <button type="button" class="playbook-btn" data-playbook="suez_imec">SUEZ WAR → IMEC</button>
+          <button type="button" class="playbook-btn" data-playbook="dual_strait">DUAL-STRAIT CRISIS</button>
+          <button type="button" class="playbook-btn" data-playbook="subsea_cable">SUBSEA CABLE CUT</button>
           <button type="button" class="playbook-btn" data-playbook="reset_normal">RESET NORMAL</button>
         </div>
       </div>
-      <div class="studio-field-grid">
-        <label>ORIGIN HUB<select id="studioSrcSel"></select></label>
-        <label>DESTINATION HUB<select id="studioDstSel"></select></label>
-      </div>
-      <label class="studio-full-field">RESOURCE CLASS (27 GLOBAL RESOURCES)<select id="studioResSel"></select></label>
-      <div class="studio-chokes" id="studioChokes">
-        <span class="studio-subhead">BLOCK CHOKEPOINTS (SIMULATE WAR / CRISIS LOSS)</span>
-        <div class="studio-choke-grid">
-          <label><input type="checkbox" data-studio-choke="taiwan_strait"> Taiwan Strait</label>
-          <label><input type="checkbox" data-studio-choke="hormuz"> Strait of Hormuz</label>
-          <label><input type="checkbox" data-studio-choke="suez"> Suez Canal</label>
-          <label><input type="checkbox" data-studio-choke="malacca"> Malacca Strait</label>
-          <label><input type="checkbox" data-studio-choke="panama"> Panama Canal</label>
+      <details class="studio-advanced">
+        <summary>CUSTOMIZE ROUTE &amp; CHOKEPOINTS</summary>
+        <div class="studio-field-grid" style="margin-top:10px">
+          <label>FROM<select id="studioSrcSel"></select></label>
+          <label>TO<select id="studioDstSel"></select></label>
         </div>
-      </div>
+        <label class="studio-full-field">RESOURCE<select id="studioResSel"></select></label>
+        <div class="studio-chokes" id="studioChokes">
+          <span class="studio-subhead">BLOCK STRAITS / CANALS</span>
+          <div class="studio-choke-grid">
+            <label><input type="checkbox" data-studio-choke="taiwan_strait"> Taiwan Strait</label>
+            <label><input type="checkbox" data-studio-choke="hormuz"> Strait of Hormuz</label>
+            <label><input type="checkbox" data-studio-choke="suez"> Suez Canal</label>
+            <label><input type="checkbox" data-studio-choke="malacca"> Malacca Strait</label>
+            <label><input type="checkbox" data-studio-choke="panama"> Panama Canal</label>
+          </div>
+        </div>
+      </details>
       <div id="studioFlowOutput" class="studio-output"></div>
     </div>
     <div id="studioTabRoutes" class="studio-pane" hidden>
@@ -110,27 +126,27 @@
         </div>
         <input id="tradeTimelineSlider" class="timeline-slider" type="range" min="0" max="4" step="1" value="3" aria-label="Historical to future trade era">
         <div class="timeline-ticks"><span>130 BCE</span><span>1500</span><span>1950</span><span>2027</span><span>2035</span></div>
-        <p id="timelineEraDesc" class="studio-note" style="margin:8px 0 0">Drag the timeline to watch trade corridors and vehicles evolve from Ancient Silk Road caravans to 2035 IMEC &amp; Arctic routes.</p>
+        <p id="timelineEraDesc" class="studio-note" style="margin:8px 0 0">Slide across 2,000 years — from Ancient Silk Road caravans to 2035 IMEC &amp; Arctic resilience.</p>
       </div>
       <div id="studioRoutesOutput" class="studio-output"></div>
     </div>
     <div id="studioTabHardware" class="studio-pane" hidden>
-      <p class="studio-note">Linked to <b>Gitcoder12/Hardware-Box</b> (<code>hardware-box-pipeweb-v1</code>). Check whether your GPU/PCB design can be built at the selected destination under current chokepoint stress.</p>
-      <label class="studio-full-field">CUSTOM BOM COMPONENTS (ONE PER LINE OR JSON)<textarea id="studioBomInput" rows="4" spellcheck="false">AI GPU 3nm Accelerator Die
+      <p class="studio-note">Connected to <b>Hardware-Box</b>. Paste any parts list to test if it can still be manufactured during a crisis.</p>
+      <label class="studio-full-field">PARTS LIST (ONE PER LINE OR JSON)<textarea id="studioBomInput" rows="4" spellcheck="false">AI GPU 3nm Accelerator Die
 HBM3E 12-Hi Memory Stack
 ABF Interposer &amp; 16-Layer PCB
 Copper Vapor Chamber Heatsink
 Nickel-Lithium LFP Battery Pack</textarea></label>
-      <button id="studioRunBomBtn" class="studio-action-btn" type="button">CHECK BOM AVAILABILITY ON MAP</button>
+      <button id="studioRunBomBtn" class="studio-action-btn" type="button">CHECK PARTS AVAILABILITY</button>
       <div id="studioHardwareOutput" class="studio-output"></div>
     </div>
     <div id="studioTabDatacenter" class="studio-pane" hidden>
-      <p class="studio-note">Linked to <b>Data-Center-Planner</b>, <b>DeepMap</b>, <b>Hydro-Glance</b> &amp; <b>Flare-Hunt</b>. Scores thermal cooling, grid power, GPU supply, seismic/wildfire risk &amp; strategic storage cover.</p>
-      <label class="studio-full-field">TARGET HUB TO EVALUATE<select id="studioDcHubSel"></select></label>
+      <p class="studio-note">Connected to <b>Data-Center-Planner</b>, <b>DeepMap</b> &amp; <b>Hydro-Glance</b>. Pick any region to score AI data-center readiness.</p>
+      <label class="studio-full-field">REGION<select id="studioDcHubSel"></select></label>
       <div id="studioDcOutput" class="studio-output"></div>
     </div>
     <div class="studio-repo-strip">
-      <span>LINKED REPOS:</span>
+      <span>LINKED:</span>
       <a href="https://github.com/Gitcoder12/Hardware-Box" target="_blank" rel="noopener">Hardware-Box</a>
       <a href="https://github.com/Gitcoder12/Data-Center-Planner" target="_blank" rel="noopener">Data-Center-Planner</a>
       <a href="https://github.com/Gitcoder12/Hydro-Glance" target="_blank" rel="noopener">Hydro-Glance</a>
@@ -139,7 +155,7 @@ Nickel-Lithium LFP Battery Pack</textarea></label>
     </div>
   </aside>
   <section id="landingSettings" class="landing-settings glass" hidden>
-    <strong>SETTINGS · LIVE DATA FEEDS</strong>
+    <strong>CUSTOM LIVE FEEDS (OPTIONAL)</strong>
     <div id="settingsPopover" class="settings-live-form">
       <div class="settings-status-row">
         <span>Live status</span>
@@ -164,46 +180,35 @@ Nickel-Lithium LFP Battery Pack</textarea></label>
       <p id="settingsFeedback" class="settings-feedback" role="status" aria-live="polite"></p>
     </div>
     <label class="setting-disabled"><input id="tiltToggle" type="checkbox" disabled> Phone tilt navigation (2D map mode)</label>
-    <span id="airLayerNote">Keyless live USGS Earthquakes &amp; Open-Meteo Hydro-Glance feeds work out-of-the-box. Optional aircraft/AIS endpoints can be saved locally here.</span>
+    <span id="airLayerNote">Live USGS Quakes &amp; Open-Meteo Water work with zero API keys. Optional aircraft/AIS endpoints stay local in your browser.</span>
   </section>
-  <aside class="flow-legend glass" aria-label="Flow ribbon legend"><span><i id="flowRibbonSwatch" class="legend-line"></i><span id="flowRibbonLabel">Sea corridors (illustrative)</span></span><span id="flowOsmLegend"><i class="legend-line osm-ways"></i><span id="flowOsmLabel">OSM ways (zoom 7+)</span></span><small>18 Hubs · 27 Resources · Hover/click any hub or open SIMULATE</small></aside>
   <div class="landing-bottom">
-    <div class="landing-controls-stack">
-      <div id="landingResourceBar" class="resource-filter-tray glass" role="group" aria-label="Global resource overlay filter">
-        <button class="res-pill active" data-res-lens="all" type="button">ALL (27)</button>
-        <button class="res-pill" data-res-lens="gpus_hardware" type="button">GPUS</button>
-        <button class="res-pill" data-res-lens="energy" type="button">ENERGY</button>
-        <button class="res-pill" data-res-lens="critical_minerals" type="button">MINERALS</button>
-        <button class="res-pill" data-res-lens="food_water" type="button">FOOD/PHARMA</button>
-        <button class="res-pill" data-res-lens="storage" type="button">STORAGE</button>
-        <button class="res-pill" data-res-lens="hazards" type="button">HAZARDS</button>
-        <button class="res-pill" data-res-lens="off" type="button">OFF</button>
-      </div>
-      <div class="landing-tray-row">
-        <button id="mobileLayersToggle" class="mobile-layers-toggle glass" type="button">LAYERS</button>
-        <div id="layerTray" class="layer-tray glass" aria-label="Map layers">
-          <button class="layer-pill active" data-layer="sea" aria-pressed="true">SEA</button>
-          <button class="layer-pill" data-strategic-route="silk_road" type="button">SILK ROAD</button>
-          <button class="layer-pill" data-strategic-route="imec_instc" type="button">IMEC/INSTC</button>
-          <button class="layer-pill" data-layer="pipe" aria-pressed="false">PIPE</button>
-          <button class="layer-pill" data-layer="rail" aria-pressed="false">RAIL</button>
-          <button class="layer-pill" data-layer="air" aria-pressed="false">AIR</button>
-          <button class="layer-pill" data-layer="road" aria-pressed="false">ROAD</button>
-          <button class="layer-pill" data-layer="digital" aria-pressed="false">DIGITAL</button>
-        </div>
-      </div>
+    <div id="landingResourceBar" class="resource-filter-tray glass" role="group" aria-label="Global resource overlay filter">
+      <button class="res-pill active" data-res-lens="all" type="button">ALL</button>
+      <button class="res-pill" data-res-lens="gpus_hardware" type="button">GPUS</button>
+      <button class="res-pill" data-res-lens="energy" type="button">OIL &amp; RIGS</button>
+      <button class="res-pill" data-res-lens="critical_minerals" type="button">MINERALS</button>
+      <button class="res-pill" data-res-lens="food_water" type="button">FOOD</button>
+      <button class="res-pill" data-res-lens="storage" type="button">RESERVES</button>
+      <button class="res-pill" data-res-lens="off" type="button">CLEAN MAP</button>
     </div>
-    <div class="landing-status-group">
-      <button id="seaAisToggle" class="live-toggle-btn glass" type="button" aria-pressed="false" hidden>LIVE AIS: OFF</button>
-      <div class="live-status glass" role="status" aria-live="polite">
-        <span id="feedPulse" class="feed-pulse"></span>
-        <span id="liveCounts">Select a layer to explore global paths</span>
+    <div class="landing-tray-row">
+      <button id="mobileLayersToggle" class="mobile-layers-toggle glass" type="button">ROUTES</button>
+      <div id="layerTray" class="layer-tray glass" aria-label="Map layers">
+        <button class="layer-pill active" data-layer="sea" aria-pressed="true">SEA</button>
+        <button class="layer-pill" data-strategic-route="silk_road" type="button">SILK ROAD</button>
+        <button class="layer-pill" data-strategic-route="imec_instc" type="button">IMEC</button>
+        <button class="layer-pill" data-layer="air" aria-pressed="false">AIR</button>
+        <button class="layer-pill" data-layer="rail" aria-pressed="false">RAIL</button>
+        <button class="layer-pill" data-layer="pipe" aria-pressed="false">PIPE</button>
+        <button class="layer-pill" data-layer="road" aria-pressed="false">ROAD</button>
+        <button class="layer-pill" data-layer="digital" aria-pressed="false">DIGITAL</button>
       </div>
     </div>
   </div>
   <div id="layerSheetBackdrop" class="layer-sheet-backdrop" hidden></div>
   <div id="layerSheet" class="layer-sheet glass" hidden>
-    <div class="sheet-handle"></div><strong>LAYERS</strong>
+    <div class="sheet-handle"></div><strong>ROUTES</strong>
     <div id="mobileLayerButtons"></div>
   </div>
   <div id="landingToast" class="landing-toast" role="status" aria-live="polite"></div>
@@ -447,7 +452,7 @@ Nickel-Lithium LFP Battery Pack</textarea></label>
 <script src="src/routing/disruption.js"></script>
 <script src="src/ui/disruption-panel.js"></script>
 <script src="src/map/webgl-layer.js"></script>
-<script src="src/ui/landing.js?v=spacex-bw-4"></script>
-<script src="src/ui/map-studio.js?v=spacex-bw-4"></script>
+<script src="src/ui/landing.js?v=spacex-bw-5"></script>
+<script src="src/ui/map-studio.js?v=spacex-bw-5"></script>
 </body>
 </html>
