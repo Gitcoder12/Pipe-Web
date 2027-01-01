@@ -82,4 +82,19 @@ assert.ok(
   "blocking Taiwan Strait + Malacca must lower hardware availability score"
 );
 
-console.log("Pipe-Web global resource, GPU, hydraulic flow & Hardware-Box bridge tests passed.");
+// 7. Strategic storage reserves & disruption loss/damage + crisis prevention engine
+for (const node of network.nodes) {
+  assert.ok(Array.isArray(node.storage_reserves) && node.storage_reserves.length >= 1, `missing storage_reserves on ${node.id}`);
+  assert.ok(node.loss_and_damage && Array.isArray(node.loss_and_damage.prevention_measures), `missing loss_and_damage on ${node.id}`);
+}
+const hormuzLoss = engine.computeDisruptionLossDamage(network, {
+  source: "me-gulf-hormuz",
+  sink: "in-west-south",
+  resource: "crude_oil",
+  blockedChokepoints: ["hormuz"],
+});
+assert.ok(hormuzLoss.flow_loss_pct > 0, "Hormuz outage must report crude oil flow loss %");
+assert.ok(hormuzLoss.destination_min_cover_days >= 50, "India ISPRL/grain reserve buffer must be populated");
+assert.ok(hormuzLoss.prevention_measures.length >= 2, "must include crisis prevention actions");
+
+console.log("Pipe-Web global resource, GPU, storage reserves, crisis loss & Hardware-Box bridge tests passed.");

@@ -24,7 +24,8 @@
   function ensureMap(){
     if(map||!window.L)return;
     map=L.map("geoMap",{zoomControl:true,worldCopyJump:true,minZoom:2,maxZoom:18}).setView([22,15],2);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+    // Replaces API-key-gated CARTO light_all basemap with keyless OpenStreetMap tiles (styled monochrome via CSS)
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,crossOrigin:true,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
     ribbonRenderer=typeof L.svg==="function"?L.svg({padding:.5}).addTo(map):null;
   }
   function safeText(value){return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}

@@ -580,6 +580,18 @@ const hubBadgeOffsets={
  "tw-hsinchu":[48,14],
  "sea-penang-singapore":[22,22]
 };
+function buildLocationPopupHtml(node,matchingEntries){
+ const resItems=matchingEntries.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"%)</small></li>").join("");
+ const reserves=Array.isArray(node.storage_reserves)?node.storage_reserves:[];
+ const storageHtml=reserves.length
+  ? '<div class="popup-section"><h5>STORAGE &amp; RESERVE AREAS</h5><ul>'+reserves.map(r=>"<li><b>"+esc(r.facility)+"</b> — "+esc(r.capacity)+" <span class=\"popup-pill\">~"+esc(r.days_cover)+"d COVER</span></li>").join("")+"</ul></div>"
+  : "";
+ const ld=node.loss_and_damage||null;
+ const lossHtml=ld
+  ? '<div class="popup-section"><h5>LOSS, DAMAGE &amp; CRISIS PREVENTION</h5><div class="popup-meta-row"><span>EXPOSURE: <b>'+esc(ld.crisis_exposure)+'</b></span><span>TRANSIT LOSS: <b>~'+esc(ld.transit_loss_pct)+'%</b></span></div><p class="popup-risk">'+esc(ld.primary_risk)+'</p><ul class="popup-prev">'+(ld.prevention_measures||[]).slice(0,2).map(m=>"<li>"+esc(m)+"</li>").join("")+"</ul></div>"
+  : "";
+ return '<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><div class="popup-coords">'+esc(Number(node.lat).toFixed(1))+'°, '+esc(Number(node.lon).toFixed(1))+'° · '+esc(node.region.toUpperCase())+'</div>'+(resItems?'<div class="popup-section"><h5>KEY RESOURCES</h5><ul>'+resItems+'</ul></div>':"")+storageHtml+lossHtml+'<a href="#worldEngine" data-focus-node="'+esc(node.id)+'">ANALYZE FLOW, STORAGE &amp; LOSS →</a></div>';
+}
 function renderLandingResourceOverlay(lens){
  activeResourceLens=lens||"all";
  if(state.resourceOverlay&&state.map&&state.map.hasLayer(state.resourceOverlay)){
@@ -593,20 +605,38 @@ function renderLandingResourceOverlay(lens){
  (data.nodes||[]).forEach(node=>{
   if(typeof node.lat!=="number"||typeof node.lon!=="number")return;
   const allEntries=Object.entries(node.resources||{});
-  const matching=activeResourceLens==="all"
-   ? allEntries
-   : allEntries.filter(([k])=>{const meta=catalogById.get(k);return meta&&meta.category===activeResourceLens;});
-  if(!matching.length)return;
-  const lead=matching[0];
+  const reserves=Array.isArray(node.storage_reserves)?node.storage_reserves:[];
+  let matching=allEntries;
+  if(activeResourceLens!=="all"&&activeResourceLens!=="storage"){
+   matching=allEntries.filter(([k])=>{const meta=catalogById.get(k);return meta&&meta.category===activeResourceLens;});
+  }
+  if(activeResourceLens==="storage"&&!reserves.length)return;
+  if(activeResourceLens!=="storage"&&!matching.length)return;
   const shortTitle=hubShortLabels[node.id]||node.region;
-  const extraCount=matching.length>1?" +"+(matching.length-1):"";
+  let badgeSub="";
+  if(activeResourceLens==="storage"){
+   const minCover=Math.min(...reserves.map(r=>Number(r.days_cover||0)));
+   badgeSub="~"+minCover+"d RESERVE · "+reserves.length+" SITES";
+  }else{
+   const lead=matching[0];
+   const extraCount=matching.length>1?" +"+(matching.length-1):"";
+   badgeSub=lead[1].approx+extraCount;
+  }
   const offset=hubBadgeOffsets[node.id]||[0,0];
   const style=' style="--bx:'+offset[0]+'px;--by:'+offset[1]+'px"';
-  const html='<div class="pipeweb-res-badge"'+style+'><strong>'+esc(shortTitle)+'</strong><span>'+esc(lead[1].approx+extraCount)+'</span></div>';
+  const html='<div class="pipeweb-res-badge"'+style+'><strong>'+esc(shortTitle)+'</strong><span>'+esc(badgeSub)+'</span></div>';
   const icon=L.divIcon({className:"pipeweb-res-icon",html,iconSize:[0,0]});
-  const items=matching.map(([k,v])=>"<li><b>"+esc(k.replace(/_/g," ").toUpperCase())+"</b> · "+esc(v.approx)+" <small>("+esc(v.exact_cited)+" "+esc(v.unit)+", ±"+esc(v.uncertainty_pct)+"% · "+esc(v.source)+")</small></li>").join("");
-  const popup='<div class="pipeweb-res-popup"><h4>'+esc(node.name)+'</h4><ul>'+items+'</ul><a href="#worldEngine">OPEN FLOW &amp; BOTTLENECKS →</a></div>';
-  L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup,{className:"pipeweb-dark-popup"}).addTo(group);
+  const popup=buildLocationPopupHtml(node,activeResourceLens==="storage"?allEntries.slice(0,3):matching);
+  const marker=L.marker([node.lat,node.lon],{icon,zIndexOffset:500}).bindPopup(popup,{className:"pipeweb-dark-popup",maxWidth:360,autoPanPaddingTopLeft:[16,76],autoPanPaddingBottomRight:[16,120]}).addTo(group);
+  marker.on("mouseover",function(){if(!this.isPopupOpen())this.openPopup();});
+  marker.on("popupopen",function(e){
+   const link=e.popup.getElement()?.querySelector("[data-focus-node]");
+   if(link){
+    link.addEventListener("click",()=>{
+     window.dispatchEvent(new CustomEvent("pipeweb:focus-node",{detail:{nodeId:node.id}}));
+    });
+   }
+  });
  });
  state.resourceOverlay=group;
 }

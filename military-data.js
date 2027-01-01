@@ -15,7 +15,7 @@ const sources=[
 ["SIPRI Military Expenditure Database","Country-level military spending, annual series.","https://www.sipri.org/databases/milex","Spending"],
 ["SIPRI Arms Transfers Database","International transfers of major arms; trend-indicator values are not sale prices.","https://www.sipri.org/databases/armstransfers","Transfers"],
 ["SIPRI Arms Industry Database","Arms-industry revenue and company-level historical reporting.","https://www.sipri.org/databases/armsindustry","Industry"],
-["World Bank API","GDP and population denominators for comparable country indicators.","https://api.worldbank.org/v2/","Economic context"]];
+["World Bank Open Data","GDP and military expenditure share denominators for comparable country indicators.","https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS","Economic context"]];
 const $=id=>root.querySelector("#"+id), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let sector="all",scale="all";
 function render(){
