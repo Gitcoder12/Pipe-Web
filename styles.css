@@ -1158,6 +1158,68 @@ body.bw-monochrome #liveHazardsBtn[aria-pressed="true"]{
 
 .studio-bottleneck-pipe{animation:pipeDash 1.2s linear infinite}
 .live-quake-ring{filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
+.pipeweb-vehicle-icon{background:transparent;border:0;pointer-events:auto}
+.pipeweb-vehicle-wrap{
+  width:24px;
+  height:24px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.85));
+  will-change:transform;
+}
+.pipeweb-vehicle-wrap svg{width:22px;height:22px;display:block}
+body.bw-monochrome #vehiclesToggleBtn[aria-pressed="true"],
+body.bw-monochrome #liveWaterBtn[aria-pressed="true"]{
+  background:#ffffff;
+  color:#000000;
+  border-color:#ffffff;
+  font-weight:700;
+}
+.studio-header-btns{display:flex;align-items:center;gap:6px}
+.studio-playbooks{
+  padding:10px;
+  border:1px solid rgba(255,255,255,.18);
+  background:#090909;
+  margin-bottom:12px;
+}
+.playbook-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+}
+.playbook-btn{
+  padding:7px 8px;
+  background:#000000;
+  border:1px solid rgba(255,255,255,.32);
+  color:#ffffff;
+  font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.playbook-btn:hover{background:#ffffff;color:#000000}
+.studio-timeline-box{
+  padding:12px;
+  border:1px solid rgba(255,255,255,.22);
+  background:#090909;
+  margin-bottom:12px;
+}
+.timeline-head{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.timeline-head b{font:700 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#ffffff;letter-spacing:.08em}
+.timeline-slider{
+  width:100%;
+  accent-color:#ffffff;
+  cursor:pointer;
+}
+.timeline-ticks{
+  display:flex;
+  justify-content:space-between;
+  margin-top:4px;
+  font:10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#9c9c9c;
+}
 @media(max-width:767px){
   .atlas-search-wrap{display:none}
   .map-studio-drawer{width:100vw}

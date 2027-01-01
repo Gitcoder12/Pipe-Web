@@ -36,6 +36,7 @@ jobs:
           node --check src/feeds/aircraft.js
           node --check src/feeds/recorder.js
           node --check src/ui/landing.js
+          node --check src/ui/map-studio.js
           node --check src/routing/disruption.js
           node --check src/routing/resource-flow-engine.js
           node --check src/ui/disruption-panel.js

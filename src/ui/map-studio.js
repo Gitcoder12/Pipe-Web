@@ -282,6 +282,8 @@
       map.fitBounds(boundsPts, { padding: [70, 70], maxZoom: 4 });
     }
     const names = matching.map((r) => r.name).join(" + ");
+    vehicleState.activeStrategicGroup = matching;
+    syncVehiclesForStrategicRoutes(matching);
     setStatus(`${matching.length} strategic trade route(s) · ${names}`, "idle");
     toast(`Showing ${names}`);
   }
@@ -551,15 +553,445 @@
     }
   }
 
-  // ---------- 8. Wire Events ----------
+  // ---------- 8. Animated Monochrome Ships, Aircraft, Trains, Trucks, Caravans & Pulses ----------
+  const vehicleState = {
+    enabled: true,
+    rafId: null,
+    layer: null,
+    fleet: [],
+    lastTs: 0,
+    activeStrategicGroup: null,
+  };
+
+  function vehicleSvg(kind) {
+    if (kind === "sea" || kind === "ship") {
+      return '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L16 8 L15.2 19 L12 22 L8.8 19 L8 8 Z" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="10.4" y="10" width="3.2" height="5.2" fill="#000000"/></svg>';
+    }
+    if (kind === "air" || kind === "plane") {
+      return '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L14 9 L21 12.5 L21 14.5 L14 13 L13.5 19 L16.5 20.5 L16.5 22 L12 21 L7.5 22 L7.5 20.5 L10.5 19 L10 13 L3 14.5 L3 12.5 L10 9 Z" fill="#ffffff" stroke="#000000" stroke-width="1"/></svg>';
+    }
+    if (kind === "rail" || kind === "train") {
+      return '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="7" y="3" width="10" height="18" rx="2" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="9" y="5.5" width="6" height="4" fill="#000000"/><circle cx="9.5" cy="17.5" r="1.2" fill="#000000"/><circle cx="14.5" cy="17.5" r="1.2" fill="#000000"/></svg>';
+    }
+    if (kind === "road" || kind === "truck") {
+      return '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="7.5" y="3.5" width="9" height="17" rx="1.5" fill="#ffffff" stroke="#000000" stroke-width="1.3"/><rect x="9" y="5" width="6" height="3.2" fill="#000000"/><line x1="7.5" y1="10" x2="16.5" y2="10" stroke="#000000" stroke-width="1.2"/></svg>';
+    }
+    if (kind === "caravan") {
+      return '<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,3 20,12 12,21 4,12" fill="#ffffff" stroke="#000000" stroke-width="1.4"/><circle cx="12" cy="12" r="2.8" fill="#000000"/></svg>';
+    }
+    // pipe or digital optical pulse
+    return '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="6" fill="#ffffff" stroke="#000000" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#000000"/></svg>';
+  }
+
+  function interpolatePolyline(pts, t) {
+    if (!pts || pts.length < 2) return { lat: 0, lon: 0, angle: 0 };
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dLat = pts[i][0] - pts[i - 1][0];
+      const dLon = pts[i][1] - pts[i - 1][1];
+      const len = Math.hypot(dLat, dLon) || 0.001;
+      segs.push({ a: pts[i - 1], b: pts[i], len });
+      total += len;
+    }
+    let dist = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (dist <= s.len || s === segs[segs.length - 1]) {
+        const f = Math.max(0, Math.min(1, dist / s.len));
+        const lat = s.a[0] + (s.b[0] - s.a[0]) * f;
+        const lon = s.a[1] + (s.b[1] - s.a[1]) * f;
+        const angle = (Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 180) / Math.PI;
+        return { lat, lon, angle };
+      }
+      dist -= s.len;
+    }
+    return { lat: pts[0][0], lon: pts[0][1], angle: 0 };
+  }
+
+  function stopVehicleFleet() {
+    if (vehicleState.rafId) cancelAnimationFrame(vehicleState.rafId);
+    vehicleState.rafId = null;
+    const map = getMap();
+    if (vehicleState.layer && map && map.hasLayer(vehicleState.layer)) {
+      map.removeLayer(vehicleState.layer);
+    }
+    vehicleState.layer = null;
+    vehicleState.fleet = [];
+  }
+
+  function spawnVehicleFleet(routesSpec) {
+    stopVehicleFleet();
+    const map = getMap();
+    if (!vehicleState.enabled || !map || !window.L || !routesSpec.length) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const group = L.layerGroup().addTo(map);
+    const fleet = [];
+    routesSpec.forEach((spec) => {
+      const count = spec.count || 3;
+      for (let i = 0; i < count; i++) {
+        const phase = i / count;
+        const pos = interpolatePolyline(spec.pts, phase);
+        const icon = L.divIcon({
+          className: "pipeweb-vehicle-icon",
+          html: `<div class="pipeweb-vehicle-wrap" style="transform:rotate(${pos.angle.toFixed(1)}deg)">${vehicleSvg(spec.kind)}</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+        });
+        const marker = L.marker([pos.lat, pos.lon], { icon, zIndexOffset: 380 }).addTo(group);
+        marker.bindTooltip(
+          `<b>${esc(spec.vehicleLabel)}</b> · ${esc(spec.routeName)}<br><small>Modeled corridor traffic (illustrative) · Connect AIS/ADS-B in Settings for live transponders</small>`,
+          { direction: "top", offset: [0, -10] }
+        );
+        fleet.push({ marker, pts: spec.pts, phase, speed: spec.speed || 0.028 });
+      }
+    });
+    vehicleState.layer = group;
+    vehicleState.fleet = fleet;
+    vehicleState.lastTs = performance.now();
+    if (reduce) return;
+
+    function tick(ts) {
+      const dt = Math.min(0.1, Math.max(0.001, (ts - vehicleState.lastTs) / 1000));
+      vehicleState.lastTs = ts;
+      for (const v of vehicleState.fleet) {
+        v.phase = (v.phase + v.speed * dt) % 1;
+        const pos = interpolatePolyline(v.pts, v.phase);
+        v.marker.setLatLng([pos.lat, pos.lon]);
+        const wrap = v.marker.getElement()?.querySelector(".pipeweb-vehicle-wrap");
+        if (wrap) wrap.style.transform = `rotate(${pos.angle.toFixed(1)}deg)`;
+      }
+      vehicleState.rafId = requestAnimationFrame(tick);
+    }
+    vehicleState.rafId = requestAnimationFrame(tick);
+  }
+
+  function syncVehiclesForLayer(layerName) {
+    vehicleState.activeStrategicGroup = null;
+    const corridors = window.PipeWebLanding && window.PipeWebLanding.getCorridors ? window.PipeWebLanding.getCorridors() : null;
+    if (!corridors || !corridors[layerName]) return;
+    const labels = {
+      sea: "CARGO VESSEL / TANKER",
+      air: "FREIGHT AIRCRAFT",
+      rail: "FREIGHT TRAIN",
+      road: "LOGISTICS TRUCK",
+      pipe: "HYDRAULIC FLOW PULSE",
+      digital: "OPTICAL FIBER PACKET",
+    };
+    const speeds = { sea: 0.024, air: 0.055, rail: 0.032, road: 0.035, pipe: 0.045, digital: 0.075 };
+    const specs = (corridors[layerName].routes || []).map((r) => ({
+      pts: r.points,
+      kind: layerName,
+      routeName: r.name,
+      vehicleLabel: labels[layerName] || "CORRIDOR VEHICLE",
+      speed: speeds[layerName] || 0.03,
+      count: 3,
+    }));
+    spawnVehicleFleet(specs);
+  }
+
+  function syncVehiclesForStrategicRoutes(matchingRoutes) {
+    const specs = (matchingRoutes || []).map((r) => {
+      const kind =
+        r.id === "silk_road_land"
+          ? "caravan"
+          : r.id === "bri_rail" || r.id === "instc"
+            ? "rail"
+            : "ship";
+      const label =
+        kind === "caravan"
+          ? "SILK ROAD CARAVAN"
+          : kind === "rail"
+            ? "EURASIAN FREIGHT TRAIN"
+            : "STRATEGIC CARGO VESSEL";
+      return {
+        pts: (r.waypoints || []).map((w) => [w.lat, w.lon]),
+        kind,
+        routeName: r.name,
+        vehicleLabel: label,
+        speed: kind === "caravan" ? 0.022 : 0.034,
+        count: 3,
+      };
+    });
+    spawnVehicleFleet(specs);
+  }
+
+  // ---------- 9. 1-Click Crisis Playbooks ----------
+  const PLAYBOOKS = {
+    taiwan_gpu: {
+      source: "tw-hsinchu",
+      sink: "in-west-south",
+      resource: "gpu_advanced_logic",
+      chokes: ["taiwan_strait"],
+      fly: [23.5, 108, 3],
+      msg: "Playbook: Taiwan Strait GPU Blockade — 100% direct <5nm flow loss, checking reserve cover",
+    },
+    hormuz_oil: {
+      source: "me-gulf-hormuz",
+      sink: "in-west-south",
+      resource: "crude_oil",
+      chokes: ["hormuz"],
+      fly: [23.5, 64, 4],
+      msg: "Playbook: Strait of Hormuz Closure — crude shock vs India ISPRL caverns & Fujairah bypass",
+    },
+    suez_imec: {
+      source: "in-west-south",
+      sink: "eu-rotterdam-eindhoven",
+      resource: "all",
+      chokes: ["suez"],
+      fly: [32, 38, 3],
+      routeOverlay: "imec",
+      msg: "Playbook: Suez Shutdown — plotting IMEC overland rail-sea bypass",
+    },
+    malacca_chips: {
+      source: "cn-baotou-shenzhen",
+      sink: "in-west-south",
+      resource: "pcb_substrate",
+      chokes: ["malacca"],
+      fly: [14, 96, 3],
+      msg: "Playbook: Malacca Strait Jam — PCB & electronics bottleneck stress",
+    },
+    panama_drought: {
+      source: "sa-andes-brazil",
+      sink: "us-west-gulf",
+      resource: "copper",
+      chokes: ["panama"],
+      fly: [12, -82, 3],
+      msg: "Playbook: Panama Canal Drought — Americas copper, lithium & grain reroute stress",
+    },
+    reset_normal: {
+      source: "tw-hsinchu",
+      sink: "in-west-south",
+      resource: "gpu_advanced_logic",
+      chokes: [],
+      fly: [22, 15, 2],
+      msg: "Reset to normal baseline global flows",
+    },
+  };
+
+  function runCrisisPlaybook(key) {
+    const pb = PLAYBOOKS[key];
+    if (!pb) return;
+    studio.sourceId = pb.source;
+    studio.sinkId = pb.sink;
+    studio.resourceId = pb.resource;
+    studio.blockedChokepoints = [...pb.chokes];
+    studio.upgradedPipes = {};
+    if ($("studioSrcSel")) $("studioSrcSel").value = pb.source;
+    if ($("studioDstSel")) $("studioDstSel").value = pb.sink;
+    if ($("studioResSel")) $("studioResSel").value = pb.resource;
+    document.querySelectorAll("[data-studio-choke]").forEach((cb) => {
+      cb.checked = pb.chokes.includes(cb.dataset.studioChoke);
+    });
+    if (pb.routeOverlay) drawStrategicRouteGroup(pb.routeOverlay);
+    else clearLayer("strategicRouteLayer");
+    renderFlowAndMapArcs();
+    const map = getMap();
+    if (map && pb.fly) map.flyTo([pb.fly[0], pb.fly[1]], pb.fly[2], { duration: 0.7 });
+    toast(pb.msg);
+  }
+
+  // ---------- 10. 2,000-Year Interactive Trade Timeline ----------
+  const TIMELINE_ERAS = [
+    {
+      label: "130 BCE · ANCIENT LAND SILK ROAD",
+      desc: "Han Dynasty to Rome: silk, paper, silver & horses carried by oasis caravans from Xi'an through Samarkand, Merv & Baghdad to Venice.",
+      route: "silk_road_land",
+    },
+    {
+      label: "1500 CE · MARITIME SILK & SPICE ERA",
+      desc: "Monsoon-driven Indian Ocean sailing ships linking Quanzhou, Malacca, Calicut/Muziris, Hormuz & Aden to Europe.",
+      route: "silk_road_maritime",
+    },
+    {
+      label: "1950 · INDUSTRIAL OIL & CANAL ERA",
+      desc: "Global crude oil tankers, bulk grain carriers & Suez/Panama maritime trunks power post-war industrial expansion.",
+      layer: "sea",
+    },
+    {
+      label: "2027 · AI GPU, HBM & CHOKEPOINT ERA",
+      desc: "Leading-edge <5nm AI GPUs, HBM3E memory, EUV lithography & subsea fiber concentrated across Taiwan, Korea, Japan, US & Europe.",
+      layer: "air",
+    },
+    {
+      label: "2035 · IMEC, INSTC & ARCTIC RESILIENCE",
+      desc: "Multi-corridor redundancy bypassing single-point maritime straits via IMEC rail, INSTC Caspian trunks, Eurasian rail & seasonal Arctic lanes.",
+      route: "imec_instc",
+    },
+  ];
+
+  function applyTimelineEra(index) {
+    const era = TIMELINE_ERAS[Number(index)] || TIMELINE_ERAS[3];
+    if ($("timelineEraLabel")) $("timelineEraLabel").textContent = era.label;
+    if ($("timelineEraDesc")) $("timelineEraDesc").textContent = era.desc;
+    if (era.route) {
+      drawStrategicRouteGroup(era.route);
+    } else if (era.layer && window.PipeWebLanding && window.PipeWebLanding.setLayer) {
+      clearLayer("strategicRouteLayer");
+      window.PipeWebLanding.setLayer(era.layer);
+      syncVehiclesForLayer(era.layer);
+    }
+  }
+
+  // ---------- 11. Keyless Live Hydro-Glance Flood & River Discharge Layer ----------
+  const WATER_BASINS = [
+    { name: "Indus / West India Shelf", lat: 21.1, lon: 72.8 },
+    { name: "Yangtze / Shanghai Delta", lat: 31.2, lon: 121.4 },
+    { name: "Rhine / Rotterdam Port", lat: 51.9, lon: 4.5 },
+    { name: "Mississippi / US Gulf", lat: 29.9, lon: -90.1 },
+    { name: "Panama Chagres Basin", lat: 9.1, lon: -79.7 },
+    { name: "Nile / Suez Delta", lat: 30.1, lon: 31.2 },
+    { name: "Amazon / Brazil Basin", lat: -3.1, lon: -60.0 },
+    { name: "Mekong / SE Asia", lat: 10.5, lon: 105.6 },
+  ];
+  studio.waterLayer = null;
+  studio.waterActive = false;
+
+  async function toggleLiveWater() {
+    const btn = $("liveWaterBtn");
+    const map = getMap();
+    if (!map || !window.L) return;
+    if (studio.waterActive) {
+      studio.waterActive = false;
+      clearLayer("waterLayer");
+      if (btn) {
+        btn.innerHTML = "<span>WATER</span>";
+        btn.setAttribute("aria-pressed", "false");
+      }
+      toast("Hydro-Glance live water layer hidden");
+      return;
+    }
+    if (btn) btn.textContent = "LOADING…";
+    try {
+      const lats = WATER_BASINS.map((b) => b.lat).join(",");
+      const lons = WATER_BASINS.map((b) => b.lon).join(",");
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(
+        `https://flood-api.open-meteo.com/v1/flood?latitude=${lats}&longitude=${lons}&daily=river_discharge&forecast_days=1`,
+        { signal: ctrl.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`Flood API HTTP ${res.status}`);
+      const payload = await res.json();
+      const list = Array.isArray(payload) ? payload : [payload];
+      clearLayer("waterLayer");
+      const group = L.layerGroup().addTo(map);
+      list.forEach((item, idx) => {
+        const b = WATER_BASINS[idx];
+        if (!b) return;
+        const discharge = item?.daily?.river_discharge?.[0];
+        const val = discharge != null ? Number(discharge) : null;
+        const badgeText = val != null ? `${Math.round(val).toLocaleString()} m³/s` : "N/A";
+        const statusTag = val == null ? "STANDBY" : val > 8000 ? "HIGH DISCHARGE" : val < 40 ? "LOW FLOW / DROUGHT WATCH" : "NORMAL FLOW";
+        const ring = L.circleMarker([b.lat, b.lon], {
+          radius: val != null ? Math.max(6, Math.min(18, Math.log10(1 + val) * 4.2)) : 7,
+          color: "#ffffff",
+          weight: 1.8,
+          dashArray: "3 3",
+          fillColor: "#ffffff",
+          fillOpacity: 0.16,
+        }).addTo(group);
+        ring.bindTooltip(
+          `<b>HYDRO-GLANCE LIVE · ${esc(b.name)}</b><br>River discharge: ${esc(badgeText)} · ${esc(statusTag)}<br><small>Source: Open-Meteo Global Flood API (Keyless)</small>`,
+          { direction: "top" }
+        );
+      });
+      studio.waterLayer = group;
+      studio.waterActive = true;
+      if (btn) {
+        btn.innerHTML = `<span>WATER (${list.length})</span>`;
+        btn.setAttribute("aria-pressed", "true");
+      }
+      setStatus(`Hydro-Glance Live: ${list.length} global river/canal discharge basins`, "live");
+      toast(`Loaded ${list.length} live Hydro-Glance river discharge basins`);
+    } catch (_) {
+      if (btn) {
+        btn.innerHTML = "<span>WATER</span>";
+        btn.setAttribute("aria-pressed", "false");
+      }
+      toast("Hydro-Glance live flood feed unavailable offline");
+    }
+  }
+
+  // ---------- 12. 1-Click Research Brief JSON Export ----------
+  function exportResearchReport() {
+    const engine = getEngine();
+    if (!engine || !studio.network) return;
+    const params = {
+      source: studio.sourceId,
+      sink: studio.sinkId,
+      resource: studio.resourceId,
+      blockedChokepoints: studio.blockedChokepoints,
+      upgradedPipes: studio.upgradedPipes,
+    };
+    const bom = parseBomTextarea($("studioBomInput") ? $("studioBomInput").value : "");
+    const report = {
+      generated_at: new Date().toISOString(),
+      atlas: "Pipe-Web Unified Monochrome Atlas",
+      scenario: params,
+      max_flow_min_cut: engine.computeMaxFlowMinCut(studio.network, params),
+      loss_and_damage: engine.computeDisruptionLossDamage(studio.network, params),
+      ranked_paths: engine.rankResourcePaths(studio.network, params),
+      hardware_box_bom_check: engine.evaluateHardwareBomAvailability(studio.network, bom, {
+        destination: studio.sinkId,
+        blockedChokepoints: studio.blockedChokepoints,
+      }),
+      data_center_planner_audit: engine.evaluateDataCenterSite(studio.network, studio.dcHubId, {
+        blockedChokepoints: studio.blockedChokepoints,
+      }),
+      strategic_trade_routes: engine.compareStrategicRoutes(studio.network),
+      sources: studio.network.almanac_sources || [],
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `pipeweb-research-brief-${studio.sourceId}-to-${studio.sinkId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Exported Pipe-Web JSON research brief");
+  }
+
+  // ---------- 13. Wire Events ----------
   function initStudio(networkData) {
     studio.network = networkData;
     populateStudioSelectors();
+    if (vehicleState.enabled) {
+      const curLayer = window.PipeWebLanding && window.PipeWebLanding.getActiveLayer ? window.PipeWebLanding.getActiveLayer() : "sea";
+      syncVehiclesForLayer(curLayer);
+    }
   }
 
   if ($("studioToggleBtn")) $("studioToggleBtn").addEventListener("click", () => setDrawerOpen(!studio.open));
   if ($("studioCloseBtn")) $("studioCloseBtn").addEventListener("click", () => setDrawerOpen(false));
+  if ($("studioExportBtn")) $("studioExportBtn").addEventListener("click", exportResearchReport);
   if ($("liveHazardsBtn")) $("liveHazardsBtn").addEventListener("click", toggleLiveQuakes);
+  if ($("liveWaterBtn")) $("liveWaterBtn").addEventListener("click", toggleLiveWater);
+  if ($("vehiclesToggleBtn")) {
+    $("vehiclesToggleBtn").addEventListener("click", () => {
+      vehicleState.enabled = !vehicleState.enabled;
+      $("vehiclesToggleBtn").setAttribute("aria-pressed", String(vehicleState.enabled));
+      if (!vehicleState.enabled) {
+        stopVehicleFleet();
+        toast("Modeled corridor vehicles hidden");
+      } else if (vehicleState.activeStrategicGroup) {
+        syncVehiclesForStrategicRoutes(vehicleState.activeStrategicGroup);
+        toast("Modeled corridor vehicles enabled");
+      } else {
+        const curLayer = window.PipeWebLanding && window.PipeWebLanding.getActiveLayer ? window.PipeWebLanding.getActiveLayer() : "sea";
+        syncVehiclesForLayer(curLayer);
+        toast("Modeled corridor vehicles enabled");
+      }
+    });
+  }
+  if ($("tradeTimelineSlider")) {
+    $("tradeTimelineSlider").addEventListener("input", (e) => applyTimelineEra(e.target.value));
+  }
+  document.querySelectorAll("[data-playbook]").forEach((btn) => {
+    btn.addEventListener("click", () => runCrisisPlaybook(btn.dataset.playbook));
+  });
 
   document.querySelectorAll(".studio-tab").forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.studioTab));
@@ -614,6 +1046,9 @@
   window.addEventListener("pipeweb:network-ready", (e) => {
     if (e.detail && e.detail.network) initStudio(e.detail.network);
   });
+  window.addEventListener("pipeweb:layer-changed", (e) => {
+    if (e.detail && e.detail.layer) syncVehiclesForLayer(e.detail.layer);
+  });
   window.addEventListener("pipeweb:open-studio", (e) => {
     const { tab, nodeId } = e.detail || {};
     if (nodeId) {
@@ -634,8 +1069,18 @@
       b.setAttribute("aria-pressed", String(b === button));
     });
     drawStrategicRouteGroup(group);
+    if (studio.network) {
+      const matching = (studio.network.historical_and_strategic_routes || []).filter(
+        (r) => r.group === group || r.id === group
+      );
+      vehicleState.activeStrategicGroup = matching;
+      syncVehiclesForStrategicRoutes(matching);
+    }
   });
-  window.addEventListener("pipeweb:clear-strategic-route", () => clearLayer("strategicRouteLayer"));
+  window.addEventListener("pipeweb:clear-strategic-route", () => {
+    clearLayer("strategicRouteLayer");
+    vehicleState.activeStrategicGroup = null;
+  });
   window.addEventListener("pipeweb:hydrate-hydro", (e) => {
     if (e.detail) hydrateHydroTelemetry(e.detail);
   });
